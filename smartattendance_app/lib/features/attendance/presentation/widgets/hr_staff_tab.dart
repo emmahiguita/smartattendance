@@ -87,9 +87,8 @@ class _HrStaffTabState extends ConsumerState<HrStaffTab> {
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
               color:
-                  isDark ? const Color(0xFF1C1C1E) : const Color(0xFF0F172A),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: context.cBorder, width: 0.5),
+                  isDark ? const Color(0xFF0A66C2) : const Color(0xFF003882),
+              borderRadius: BorderRadius.circular(10),
             ),
             child: const Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(CupertinoIcons.person_add, size: 15, color: Colors.white),

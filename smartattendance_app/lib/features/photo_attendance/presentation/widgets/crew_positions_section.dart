@@ -1,76 +1,63 @@
 // ============================================================================
 // ARCHIVO: crew_positions_section.dart
 // QUÉ HACE: Sección interactiva para seleccionar los puestos laborales aplicados
-//           a un equipo (`Operador`, `Colaborador`, `Operario`, `Promotor`, etc.)
-//           y permitir al Administrador crear nuevos puestos en SQLite.
-// CÓMO FUNCIONA: Muestra chips seleccionables de alto contraste y un botón
-//                exclusivo para el Administrador (`+ Crear puesto`) que persiste
-//                en `LocalAdminStore.addCustomJobPosition`.
-// POR QUÉ: Cumple el requisito de que el Administrador cree los puestos y que
-//          en Nuevo Equipo se puedan seleccionar y aplicar (< 175 líneas).
+//           a un equipo y permitir al Administrador crear, corregir (renombrar)
+//           y quitar (eliminar) puestos personalizados en SQLite.
+// CÓMO FUNCIONA: Renderiza chips `CrewPositionChip`; los puestos creados por el
+//                Administrador muestran acciones directas para editar o quitar.
+// POR QUÉ: Permite corregir errores al agregar puestos sin salir de Nuevo Equipo
+//          y mantiene el archivo compacto (< 130 líneas).
 // ============================================================================
 
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
 import '../../../../core/design_system/aqua_gloss_button.dart';
 import '../../../../core/design_system/ios_modal_scaffold.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import 'crew_position_chip.dart';
 
 class CrewPositionsSection extends StatelessWidget {
   const CrewPositionsSection({
     super.key,
     required this.allPositions,
+    required this.customPositions,
     required this.selectedPositions,
     required this.isStrictAdmin,
     required this.onTogglePosition,
     required this.onCreatePosition,
+    required this.onEditPosition,
+    required this.onDeletePosition,
   });
 
   final List<String> allPositions;
+  final List<String> customPositions;
   final Set<String> selectedPositions;
   final bool isStrictAdmin;
   final ValueChanged<String> onTogglePosition;
   final ValueChanged<String> onCreatePosition;
+  final void Function(String oldName, String newName) onEditPosition;
+  final ValueChanged<String> onDeletePosition;
 
-  /// QUÉ HACE: Abre un cuadro de diálogo iOS para que el Administrador cree un puesto.
-  Future<void> _promptNewPosition(BuildContext context) async {
-    final ctrl = TextEditingController();
-    final created = await showCupertinoDialog<String>(
-      context: context,
-      builder: (ctx) => CupertinoAlertDialog(
-        title: const Text('Crear Nuevo Puesto'),
-        content: Padding(
-          padding: const EdgeInsets.only(top: 10),
-          child: CupertinoTextField(
-            controller: ctrl,
-            placeholder: 'Ej. Operador de Planta, Fontanero…',
-            textCapitalization: TextCapitalization.words,
-            autofocus: true,
-          ),
-        ),
-        actions: [
-          CupertinoDialogAction(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancelar'),
-          ),
-          CupertinoDialogAction(
-            isDefaultAction: true,
-            onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-            child: const Text('Crear Puesto'),
-          ),
-        ],
-      ),
-    );
-    ctrl.dispose();
-    if (created != null && created.isNotEmpty) {
-      onCreatePosition(created);
+  Future<void> _handleCreate(BuildContext context) async {
+    final created = await promptCreatePositionDialog(context);
+    if (created != null) onCreatePosition(created);
+  }
+
+  Future<void> _handleEdit(BuildContext context, String currentName) async {
+    final renamed = await promptEditPositionDialog(context, currentName);
+    if (renamed != null) onEditPosition(currentName, renamed);
+  }
+
+  Future<void> _handleDelete(BuildContext context, String name) async {
+    if (await confirmDeletePositionDialog(context, name)) {
+      onDeletePosition(name);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = context.isDark;
+    final customSet = customPositions.map((e) => e.trim().toLowerCase()).toSet();
+
     return IosFormGroup(
       header: 'Puestos Aplicados al Equipo',
       children: [
@@ -90,28 +77,40 @@ class CrewPositionsSection extends StatelessWidget {
                       style: TextStyle(fontSize: 11.5, color: context.cTextSecondary),
                     ),
                   ),
-                  if (isStrictAdmin)
+                  if (isStrictAdmin) ...[
+                    const SizedBox(width: 8),
                     AquaGlossButton(
                       icon: CupertinoIcons.plus,
                       label: 'Crear puesto',
                       compact: true,
                       topColor: const Color(0xFF1E4E79),
                       bottomColor: const Color(0xFF0A2540),
-                      onPressed: () => _promptNewPosition(context),
+                      onPressed: () => _handleCreate(context),
                     ),
+                  ],
                 ],
               ),
+              if (isStrictAdmin && customSet.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  'Usa el lápiz para corregir o × para quitar los puestos que agregaste.',
+                  style: TextStyle(fontSize: 11, color: context.cTextSecondary),
+                ),
+              ],
               const SizedBox(height: 8),
               Wrap(
                 spacing: 6,
                 runSpacing: 6,
                 children: [
                   for (final pos in allPositions)
-                    _PositionChip(
+                    CrewPositionChip(
                       label: pos,
                       selected: selectedPositions.contains(pos),
                       isDark: isDark,
+                      canManage: isStrictAdmin && customSet.contains(pos.trim().toLowerCase()),
                       onTap: () => onTogglePosition(pos),
+                      onEdit: () => _handleEdit(context, pos),
+                      onDelete: () => _handleDelete(context, pos),
                     ),
                 ],
               ),
@@ -119,60 +118,6 @@ class CrewPositionsSection extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _PositionChip extends StatelessWidget {
-  const _PositionChip({
-    required this.label,
-    required this.selected,
-    required this.isDark,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final bool isDark;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final activeBg = isDark ? Colors.white : const Color(0xFF0F172A);
-    final activeFg = isDark ? Colors.black : Colors.white;
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 140),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: selected ? activeBg : context.cBackground,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: selected ? activeBg : context.cBorder,
-            width: 0.7,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              selected ? CupertinoIcons.checkmark_circle_fill : CupertinoIcons.circle,
-              size: 13,
-              color: selected ? (isDark ? AppColors.success : Colors.white) : context.cTextSecondary,
-            ),
-            const SizedBox(width: 5),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                color: selected ? activeFg : context.cTextPrimary,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

@@ -89,38 +89,35 @@ class SessionController extends StateNotifier<SessionState> {
     } catch (_) {}
   }
 
-  /// QUÉ HACE: Autentica al usuario y persiste su sesión y rol en el almacén cifrado.
+  /// Autentica al usuario; si `remember` es false no deja PII ni tokens en disco.
   Future<void> authenticate(UserEntity user, {bool remember = true}) {
     final generation = _tokens.generation;
     return _tokens.serialize(() async {
-    if (_tokens.generation != generation) return;
-    await Future.wait([
-      _storage.write(key: AppConfig.keyUserId, value: user.id.toString()),
-      _storage.write(key: AppConfig.keyUserCedula, value: user.cedula),
-      _storage.write(key: AppConfig.keyUserName, value: user.fullName),
-      _storage.write(key: AppConfig.keyUserRole, value: user.cargo),
-      _storage.write(
-        key: AppConfig.keyUserJson,
-        value: jsonEncode({
-          'id': user.id,
-          'nombre': user.nombre,
-          'apellido': user.apellido,
-          'cedula': user.cedula,
-          'correo': user.correo,
-          'cargo': user.cargo,
-          'foto_url': user.fotoUrl,
-          'is_admin': user.isAdmin,
-        }),
-      ),
-    ]);
-    if (!remember) {
-      await Future.wait([
-        _storage.delete(key: AppConfig.keyAccessToken),
-        _storage.delete(key: AppConfig.keyRefreshToken),
-        _storage.delete(key: AppConfig.keySessionServer),
-      ]);
-    }
-    if (mounted && _tokens.generation == generation) _set(SessionAuthenticated(user));
+      if (_tokens.generation != generation) return;
+      if (remember) {
+        await Future.wait([
+          _storage.write(key: AppConfig.keyUserId, value: user.id.toString()),
+          _storage.write(key: AppConfig.keyUserCedula, value: user.cedula),
+          _storage.write(key: AppConfig.keyUserName, value: user.fullName),
+          _storage.write(key: AppConfig.keyUserRole, value: user.cargo),
+          _storage.write(
+            key: AppConfig.keyUserJson,
+            value: jsonEncode({
+              'id': user.id,
+              'nombre': user.nombre,
+              'apellido': user.apellido,
+              'cedula': user.cedula,
+              'correo': user.correo,
+              'cargo': user.cargo,
+              'foto_url': user.fotoUrl,
+              'is_admin': user.isAdmin,
+            }),
+          ),
+        ]);
+      } else {
+        await _deletePersistedSession();
+      }
+      if (mounted && _tokens.generation == generation) _set(SessionAuthenticated(user));
     });
   }
 
@@ -145,17 +142,19 @@ class SessionController extends StateNotifier<SessionState> {
 
   Future<void> clear() {
     _tokens.clear();
-    return _tokens.serialize(() async { await Future.wait([
-      _storage.delete(key: AppConfig.keyAccessToken),
-      _storage.delete(key: AppConfig.keyRefreshToken),
-      _storage.delete(key: AppConfig.keySessionServer),
-      _storage.delete(key: AppConfig.keyUserName),
-      _storage.delete(key: AppConfig.keyUserId),
-      _storage.delete(key: AppConfig.keyUserCedula),
-      _storage.delete(key: AppConfig.keyUserRole),
-      _storage.delete(key: AppConfig.keyUserJson),
-    ]); });
+    return _tokens.serialize(_deletePersistedSession);
   }
+
+  Future<void> _deletePersistedSession() => Future.wait([
+        _storage.delete(key: AppConfig.keyAccessToken),
+        _storage.delete(key: AppConfig.keyRefreshToken),
+        _storage.delete(key: AppConfig.keySessionServer),
+        _storage.delete(key: AppConfig.keyUserName),
+        _storage.delete(key: AppConfig.keyUserId),
+        _storage.delete(key: AppConfig.keyUserCedula),
+        _storage.delete(key: AppConfig.keyUserRole),
+        _storage.delete(key: AppConfig.keyUserJson),
+      ]);
 
   Future<UserEntity?> _readUserFromStorage() async {
     final jsonStr = await _storage.read(key: AppConfig.keyUserJson);

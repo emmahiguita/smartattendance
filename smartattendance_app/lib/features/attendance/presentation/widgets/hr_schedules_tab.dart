@@ -1,19 +1,20 @@
 // ============================================================================
 // ARCHIVO: hr_schedules_tab.dart
-// QUÉ HACE: Pestaña "Horarios" en Gestión RRHH con Calendario Visual iOS,
-//           plantillas de turno duales (12h/24h Colombia) y asignación por
-//           colaborador con divisores finos compactos.
-// CÓMO FUNCIONA: Reúne `IosCalendarMonthGrid`, `HrShiftTemplatesStrip` y la
-//                lista abierta de `HrWorkerScheduleTile` sin cajas anidadas.
-// POR QUÉ: Aprovecha la pantalla con espaciado vertical compacto (< 175 líneas).
+// QUÉ HACE: Pestaña "Horarios" en Gestión RRHH con barra compacta de cobertura
+//           del día, plantillas de turno duales y asignación por colaborador.
+// PARA QUÉ SIRVE: Maximiza el espacio útil en móvil/escritorio eliminando el
+//                 calendario mensual voluminoso y priorizando la operación.
+// CÓMO FUNCIONA: Muestra resumen diario + "Asignar en bloque", lista de
+//                `HrShiftTemplatesStrip` y filtro de `HrWorkerScheduleTile`.
+// POR QUÉ: Aprovecha al 100% la pantalla sin scroll excesivo (< 199 líneas).
 // ============================================================================
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_theme.dart';
-import '../../../history/presentation/widgets/ios_calendar_month_grid.dart';
 import '../../../photo_attendance/domain/photo_record.dart';
 import '../../../photo_attendance/domain/shift_template.dart';
 import '../../../photo_attendance/presentation/local_providers.dart';
@@ -22,6 +23,7 @@ import 'bulk_shift_assignment_dialog.dart';
 import 'hr_shift_templates_strip.dart';
 import 'hr_worker_schedule_tile.dart';
 
+/// Pestaña operativa de gestión de turnos y asignación por colaborador.
 class HrSchedulesTab extends ConsumerStatefulWidget {
   const HrSchedulesTab({super.key});
   @override
@@ -29,10 +31,6 @@ class HrSchedulesTab extends ConsumerStatefulWidget {
 }
 
 class _HrSchedulesTabState extends ConsumerState<HrSchedulesTab> {
-  late DateTime _focusedMonth =
-      DateTime(DateTime.now().year, DateTime.now().month, 1);
-  late DateTime _selectedDate =
-      DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
   String _searchWorker = '', _workerFilter = 'all';
 
   void _showShiftDialog({ShiftTemplate? template}) {
@@ -50,12 +48,14 @@ class _HrSchedulesTabState extends ConsumerState<HrSchedulesTab> {
         content: Text('¿Deseas eliminar la plantilla "${template.name}"?'),
         actions: [
           CupertinoDialogAction(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancelar')),
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
+          ),
           CupertinoDialogAction(
-              isDestructiveAction: true,
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Eliminar')),
+            isDestructiveAction: true,
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Eliminar'),
+          ),
         ],
       ),
     );
@@ -85,8 +85,14 @@ class _HrSchedulesTabState extends ConsumerState<HrSchedulesTab> {
 
   @override
   Widget build(BuildContext context) {
+    final now = DateTime.now();
     final workers = ref.watch(localWorkersProvider).valueOrNull ?? const [];
     final templates = ref.watch(shiftTemplatesProvider).valueOrNull ?? const [];
+    final scheduledToday = workers
+        .where((w) => w.schedule?.weekdays.contains(now.weekday) ?? false)
+        .length;
+    final todayLabel = DateFormat('EEE d MMM', 'es').format(now).toUpperCase();
+
     final filtered = workers.where((w) {
       if (_workerFilter == 'with' && w.schedule == null) return false;
       if (_workerFilter == 'without' && w.schedule != null) return false;
@@ -98,26 +104,27 @@ class _HrSchedulesTabState extends ConsumerState<HrSchedulesTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        IosCalendarMonthGrid(
-          focusedMonth: _focusedMonth,
-          selectedDate: _selectedDate,
-          workers: workers,
-          onSelectDate: (d) => setState(() => _selectedDate = d),
-          onPreviousMonth: () => setState(() => _focusedMonth =
-              DateTime(_focusedMonth.year, _focusedMonth.month - 1, 1)),
-          onNextMonth: () => setState(() => _focusedMonth =
-              DateTime(_focusedMonth.year, _focusedMonth.month + 1, 1)),
-          onToday: () {
-            final now = DateTime.now();
-            setState(() => (
-                  _focusedMonth = DateTime(now.year, now.month, 1),
-                  _selectedDate = DateTime(now.year, now.month, now.day)
-                ));
-          },
-          onBulkAssign: () =>
-              BulkShiftAssignmentDialog.show(context, workers: workers),
-        ),
-        const SizedBox(height: 10),
+        if (workers.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                Text('HOY $todayLabel · $scheduledToday de ${workers.length} con turno',
+                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 0.35, color: context.cTextSecondary)),
+                GestureDetector(
+                  onTap: () => BulkShiftAssignmentDialog.show(context, workers: workers),
+                  child: Text('Asignar en bloque', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: context.cPrimary)),
+                ),
+              ],
+            ),
+          ),
+          Divider(height: 1, thickness: 0.5, color: context.cBorder),
+          const SizedBox(height: 8),
+        ],
         HrShiftTemplatesStrip(
           workers: workers,
           templates: templates,
@@ -128,23 +135,16 @@ class _HrSchedulesTabState extends ConsumerState<HrSchedulesTab> {
         const SizedBox(height: 12),
         Padding(
           padding: const EdgeInsets.only(bottom: 6),
-          child: Text(
-            'ASIGNACIÓN POR COLABORADOR (${filtered.length})',
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.4,
-              color: context.cTextSecondary,
-            ),
-          ),
+          child: Text('ASIGNACIÓN POR COLABORADOR (${filtered.length})',
+              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, letterSpacing: 0.4, color: context.cTextSecondary)),
         ),
         CupertinoSlidingSegmentedControl<String>(
           groupValue: _workerFilter,
           backgroundColor: context.isDark
-              ? const Color(0xFF121214)
-              : const Color(0xFFF2F2F7),
+              ? const Color(0xFF0E1B2E)
+              : const Color(0xFFEAF0F8),
           thumbColor:
-              context.isDark ? const Color(0xFF2C2C2E) : Colors.white,
+              context.isDark ? const Color(0xFF1D3557) : Colors.white,
           children: {
             'all': _segText('Todos', _workerFilter == 'all'),
             'with': _segText('Con horario', _workerFilter == 'with'),
@@ -166,7 +166,7 @@ class _HrSchedulesTabState extends ConsumerState<HrSchedulesTab> {
               HrWorkerScheduleTile(
                 worker: filtered[i],
                 templates: templates,
-                activeWeekday: _selectedDate.weekday,
+                activeWeekday: now.weekday,
                 onAssignShift: (t) => _assignShift(filtered[i], t),
                 onRemoveSchedule: () => _removeSchedule(filtered[i]),
               ),

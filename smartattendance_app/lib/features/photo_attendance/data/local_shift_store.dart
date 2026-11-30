@@ -30,58 +30,36 @@ class LocalShiftStore {
     required this.getSetting,
   });
 
-  /// Inserta los 4 turnos corporativos iniciales cuando la tabla está vacía.
+  /// Inserta los 4 turnos corporativos iniciales de forma atómica e idempotente,
+  /// purgando además cualquier duplicado heredado por carreras concurrentes.
   static Future<void> seedDefaultShifts(Database db) async {
-    final count = Sqflite.firstIntValue(
-          await db.rawQuery('SELECT COUNT(*) FROM shift_templates'),
-        ) ??
-        0;
-    if (count > 0) return;
+    await db.transaction((txn) async {
+      await txn.rawDelete(
+        'DELETE FROM shift_templates '
+        'WHERE id NOT IN (SELECT MIN(id) FROM shift_templates GROUP BY name)',
+      );
+      final count = Sqflite.firstIntValue(
+            await txn.rawQuery('SELECT COUNT(*) FROM shift_templates'),
+          ) ??
+          0;
+      if (count > 0) return;
 
-    const baseShifts = [
-      ShiftTemplate(
-        name: 'Turno Mañana (06:00 - 14:00)',
-        startMinute: 360,
-        endMinute: 840,
-        dailyMinutes: 480,
-        deductLunch: true,
-        weekdays: [1, 2, 3, 4, 5],
-      ),
-      ShiftTemplate(
-        name: 'Turno Ordinario / Oficina (08:00 - 17:00)',
-        startMinute: 480,
-        endMinute: 1020,
-        dailyMinutes: 480,
-        deductLunch: true,
-        weekdays: [1, 2, 3, 4, 5],
-      ),
-      ShiftTemplate(
-        name: 'Turno Tarde (14:00 - 22:00)',
-        startMinute: 840,
-        endMinute: 1320,
-        dailyMinutes: 480,
-        deductLunch: false,
-        weekdays: [1, 2, 3, 4, 5],
-      ),
-      ShiftTemplate(
-        name: 'Turno Noche (22:00 - 06:00)',
-        startMinute: 1320,
-        endMinute: 360,
-        dailyMinutes: 480,
-        deductLunch: false,
-        nightStartMinute: 1260,
-        nightEndMinute: 360,
-        weekdays: [1, 2, 3, 4, 5],
-      ),
-    ];
+      const baseShifts = [
+        ShiftTemplate(name: 'Turno Mañana (06:00 - 14:00)', startMinute: 360, endMinute: 840, dailyMinutes: 480, deductLunch: true, weekdays: [1, 2, 3, 4, 5]),
+        ShiftTemplate(name: 'Turno Ordinario / Oficina (08:00 - 17:00)', startMinute: 480, endMinute: 1020, dailyMinutes: 480, deductLunch: true, weekdays: [1, 2, 3, 4, 5]),
+        ShiftTemplate(name: 'Turno Tarde (14:00 - 22:00)', startMinute: 840, endMinute: 1320, dailyMinutes: 480, deductLunch: false, weekdays: [1, 2, 3, 4, 5]),
+        ShiftTemplate(name: 'Turno Noche (22:00 - 06:00)', startMinute: 1320, endMinute: 360, dailyMinutes: 480, deductLunch: false, nightStartMinute: 1260, nightEndMinute: 360, weekdays: [1, 2, 3, 4, 5]),
+      ];
 
-    for (final s in baseShifts) {
-      await db.insert('shift_templates', s.toMap());
-    }
+      for (final s in baseShifts) {
+        await txn.insert('shift_templates', s.toMap());
+      }
+    });
   }
 
   Future<List<ShiftTemplate>> shiftTemplates() async {
     final db = await database.database;
+    await seedDefaultShifts(db);
     final rows =
         await db.query('shift_templates', orderBy: 'start_minute ASC, id ASC');
     return rows.map(ShiftTemplate.fromMap).toList();
@@ -125,7 +103,7 @@ class LocalShiftStore {
 
     final db = await database.database;
     final privacy =
-        await getSetting('privacy') ?? 'Política General SmartAttendance';
+        await getSetting('privacy') ?? 'Política General BuenTiempo';
 
     await db.transaction((tx) async {
       for (final workerId in workerIds) {

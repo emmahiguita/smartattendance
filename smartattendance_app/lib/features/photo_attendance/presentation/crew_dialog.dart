@@ -1,22 +1,22 @@
 // ============================================================================
 // ARCHIVO: crew_dialog.dart
 // QUÉ HACE: Modal estilo iOS Inset Grouped para crear o editar un Equipo
-//           ("Nuevo Equipo" / "Detalle de Cuadrilla") con resolución del
-//           nombre del supervisor, puestos habilitados, sitio con dirección
-//           real e integrantes asignados.
-// CÓMO FUNCIONA: Utiliza `IosFloatingModal` con persistencia en `LocalAdminStore`.
-// POR QUÉ: Gestión integral de puestos, equipos y dirección en iOS/Android (< 195 líneas).
+//           ("Nuevo Equipo" / "Detalle de Cuadrilla") con supervisor, puestos
+//           (crear, corregir y quitar), sitio con dirección e integrantes.
+// CÓMO FUNCIONA: Utiliza `IosFloatingModal`, `CrewPositionsSection` y delega
+//                la persistencia transaccional a `crew_dialog_persistence.dart`.
+// POR QUÉ: Gestión integral de equipos y puestos sin superar 200 líneas (SRP).
 // ============================================================================
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/design_system/ios_modal_scaffold.dart';
-import '../../../../core/location/traccar_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/roles.dart';
 import '../domain/photo_record.dart';
 import 'local_providers.dart';
+import 'widgets/crew_dialog_persistence.dart';
 import 'widgets/crew_members_list.dart';
 import 'widgets/crew_positions_section.dart';
 import 'widgets/crew_zone_validity_section.dart';
@@ -39,6 +39,7 @@ class _CrewDialogState extends ConsumerState<CrewDialog> {
   String? _from, _until, _error;
   int? _zone;
   bool _busy = false;
+  List<String> _customPositions = const [];
   List<String> _allPositions = List.of(AppRoles.operationalPositions);
   Set<String> _selectedPositions = {'Operador', 'Colaborador', 'Operario', 'Promotor'};
   final Map<int, String> _pendingRolesByWorkerId = {};
@@ -70,6 +71,7 @@ class _CrewDialogState extends ConsumerState<CrewDialog> {
     final crewPos = await store.crewPositions(widget.crew?['id'] as int?);
     if (!mounted) return;
     setState(() {
+      _customPositions = custom;
       _allPositions = AppRoles.mergePositions(custom, includeManagement: false);
       _selectedPositions = crewPos.toSet();
     });
@@ -77,30 +79,14 @@ class _CrewDialogState extends ConsumerState<CrewDialog> {
 
   @override
   void dispose() {
-    _name.dispose();
-    _supervisor.dispose();
-    _alternate.dispose();
-    _newZoneName.dispose();
-    _newZoneAddress.dispose();
+    for (final c in [_name, _supervisor, _alternate, _newZoneName, _newZoneAddress]) {
+      c.dispose();
+    }
     super.dispose();
   }
 
   Future<void> _pickSupervisor(List<LocalWorker> workers) async {
-    if (workers.isEmpty) return;
-    final chosen = await showCupertinoModalPopup<LocalWorker>(
-      context: context,
-      builder: (ctx) => CupertinoActionSheet(
-        title: const Text('Seleccionar Supervisor / Encargado'),
-        actions: [
-          for (final w in workers)
-            CupertinoActionSheetAction(
-              onPressed: () => Navigator.pop(ctx, w),
-              child: Text('${w.name} · ${w.job} (CC ${w.document})', style: const TextStyle(fontSize: 13.5)),
-            ),
-        ],
-        cancelButton: CupertinoActionSheetAction(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
-      ),
-    );
+    final chosen = await pickCrewSupervisorSheet(context, workers);
     if (chosen != null && mounted) setState(() => _supervisor.text = chosen.document);
   }
 
@@ -109,11 +95,52 @@ class _CrewDialogState extends ConsumerState<CrewDialog> {
       final updated = await ref.read(localAdminStoreProvider).addCustomJobPosition(name);
       if (!mounted) return;
       setState(() {
+        _error = null;
+        _customPositions = updated;
         _allPositions = AppRoles.mergePositions(updated, includeManagement: false);
         _selectedPositions.add(name.trim());
       });
     } catch (e) {
       if (mounted) setState(() => _error = e is FormatException ? e.message : 'No se pudo crear el puesto.');
+    }
+  }
+
+  /// QUÉ HACE: Corrige el nombre de un puesto personalizado y actualiza selecciones activas.
+  Future<void> _editPosition(String oldName, String newName) async {
+    try {
+      final updated = await ref.read(localAdminStoreProvider).renameCustomJobPosition(oldName, newName);
+      if (!mounted) return;
+      setState(() {
+        _error = null;
+        _customPositions = updated;
+        _allPositions = AppRoles.mergePositions(updated, includeManagement: false);
+        if (_selectedPositions.remove(oldName)) _selectedPositions.add(newName.trim());
+        _pendingRolesByWorkerId.updateAll((_, r) => r == oldName ? newName.trim() : r);
+      });
+      ref.invalidate(localWorkersProvider);
+    } catch (e) {
+      if (mounted) setState(() => _error = e is FormatException ? e.message : 'No se pudo corregir el puesto.');
+    }
+  }
+
+  /// QUÉ HACE: Quita un puesto personalizado y garantiza que quede al menos uno seleccionado.
+  Future<void> _deletePosition(String position) async {
+    try {
+      final updated = await ref.read(localAdminStoreProvider).deleteCustomJobPosition(position);
+      if (!mounted) return;
+      setState(() {
+        _error = null;
+        _customPositions = updated;
+        _allPositions = AppRoles.mergePositions(updated, includeManagement: false);
+        _selectedPositions.remove(position);
+        if (_selectedPositions.isEmpty && _allPositions.isNotEmpty) {
+          _selectedPositions.add(_allPositions.first);
+        }
+        final fallback = _selectedPositions.first;
+        _pendingRolesByWorkerId.updateAll((_, r) => r == position ? fallback : r);
+      });
+    } catch (e) {
+      if (mounted) setState(() => _error = e is FormatException ? e.message : 'No se pudo quitar el puesto.');
     }
   }
 
@@ -143,34 +170,21 @@ class _CrewDialogState extends ConsumerState<CrewDialog> {
     }
     setState(() => (_busy = true, _error = null));
     try {
-      final store = ref.read(localAdminStoreProvider);
-      int? targetZoneId = _zone;
-      if (_zone == _newZoneSentinel || (_newZoneName.text.trim().isNotEmpty && _newZoneAddress.text.trim().isNotEmpty)) {
-        final zName = _newZoneName.text.trim().isNotEmpty ? _newZoneName.text.trim() : 'Sitio ${_name.text.trim()}';
-        final zAddr = _newZoneAddress.text.trim();
-        if (zAddr.isEmpty) throw const FormatException('Ingresa la dirección física del sitio de trabajo.');
-        final pt = await const TraccarService().geocodeAddress(zAddr);
-        targetZoneId = await store.saveZone({
-          'name': zName,
-          'address': zAddr,
-          'latitude': pt?.latitude ?? 4.8333,
-          'longitude': pt?.longitude ?? -75.6833,
-          'radius_m': 150.0,
-        });
-      }
-      final savedCrewId = await store.saveCrew({
-        'name': _name.text.trim(),
-        'supervisor_document': _supervisor.text.trim(),
-        'driver_document': _alternate.text.trim(),
-        'zone_id': targetZoneId,
-        'valid_from': _from,
-        'valid_until': _until,
-      }, id: widget.crew?['id'] as int?);
-
-      await store.saveCrewPositions(savedCrewId, _selectedPositions.toList());
-      for (final entry in _pendingRolesByWorkerId.entries) {
-        await store.setWorkerCrew(entry.key, savedCrewId, role: entry.value);
-      }
+      await persistCrewDialog(
+        store: ref.read(localAdminStoreProvider),
+        existingCrewId: widget.crew?['id'] as int?,
+        name: _name.text.trim(),
+        supervisorDocument: _supervisor.text.trim(),
+        alternateDocument: _alternate.text.trim(),
+        selectedZoneId: _zone,
+        newZoneSentinel: _newZoneSentinel,
+        newZoneName: _newZoneName.text.trim(),
+        newZoneAddress: _newZoneAddress.text.trim(),
+        validFrom: _from,
+        validUntil: _until,
+        selectedPositions: _selectedPositions.toList(),
+        pendingRolesByWorkerId: _pendingRolesByWorkerId,
+      );
       ref.invalidate(localWorkersProvider);
       if (mounted) Navigator.pop(context, true);
     } catch (error) {
@@ -228,6 +242,7 @@ class _CrewDialogState extends ConsumerState<CrewDialog> {
           const SizedBox(height: 10),
           CrewPositionsSection(
             allPositions: _allPositions,
+            customPositions: _customPositions,
             selectedPositions: _selectedPositions,
             isStrictAdmin: actor.isStrictAdmin,
             onTogglePosition: (pos) => setState(() {
@@ -238,6 +253,8 @@ class _CrewDialogState extends ConsumerState<CrewDialog> {
               }
             }),
             onCreatePosition: _createPosition,
+            onEditPosition: _editPosition,
+            onDeletePosition: _deletePosition,
           ),
           const SizedBox(height: 10),
           CrewZoneValiditySection(

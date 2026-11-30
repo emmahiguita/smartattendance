@@ -4,6 +4,7 @@ Attendance endpoints — CRUD for attendance records.
 SRP: router delegates all logic to AttendanceService.
 """
 from datetime import date
+import re
 from fastapi import APIRouter, Depends, HTTPException, Query, BackgroundTasks, UploadFile, File
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
@@ -12,8 +13,22 @@ from app.database.base import get_db
 from app.schemas.attendance import AttendanceCreate, AttendanceResponse
 from app.schemas.sync import AttendanceBatchSyncRequest, AttendanceBatchSyncResponse
 from app.services.attendance_service import AttendanceService
-from app.api.v1.deps import get_current_user, require_admin, is_admin
+from app.api.v1.deps import get_current_user, require_admin, is_admin, is_manager
 from app.models.user import User
+
+_UUID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+_MAX_PHOTO_BYTES = 5 * 1024 * 1024
+
+
+def _is_valid_image_bytes(content: bytes) -> bool:
+    """Valida firma mágica real (JPEG, PNG o WebP) para impedir carga arbitraria."""
+    if len(content) < 12:
+        return False
+    return (
+        content[:3] == b"\xff\xd8\xff"
+        or content[:8] == b"\x89PNG\r\n\x1a\n"
+        or (content[:4] == b"RIFF" and content[8:12] == b"WEBP")
+    )
 
 router = APIRouter(prefix="/attendance", tags=["Asistencia"])
 
@@ -79,7 +94,17 @@ async def register_photo_mark(
     from app.repositories.attendance_repository import AttendanceRepository
     from app.core.file_storage import STATIC_DIRECTORY
 
-    user = UserRepository(db).get_by_cedula(cedula)
+    clean_cedula = cedula.strip()
+    if not is_manager(current_user) and clean_cedula != current_user.cedula.strip():
+        raise HTTPException(
+            status_code=403,
+            detail="No tienes permiso para registrar asistencia a nombre de otro colaborador.",
+        )
+
+    if not _UUID_RE.match(uuid_marca):
+        raise HTTPException(status_code=400, detail="uuid_marca debe ser un UUID v4 válido.")
+
+    user = UserRepository(db).get_by_cedula(clean_cedula)
     if not user:
         raise HTTPException(status_code=404, detail="Colaborador no encontrado.")
 
@@ -90,13 +115,19 @@ async def register_photo_mark(
 
     foto_url = None
     if foto:
+        content = await foto.read(_MAX_PHOTO_BYTES + 1)
+        if len(content) > _MAX_PHOTO_BYTES:
+            raise HTTPException(status_code=413, detail="La foto supera el límite máximo de 5 MB.")
+        if not _is_valid_image_bytes(content):
+            raise HTTPException(status_code=400, detail="Formato de imagen inválido. Solo se permite JPEG, PNG o WebP.")
         photos_dir = STATIC_DIRECTORY / "attendance_photos"
         photos_dir.mkdir(parents=True, exist_ok=True)
         filename = f"{uuid_marca}.jpg"
-        filepath = photos_dir / filename
-        content = await foto.read()
+        filepath = (photos_dir / filename).resolve()
+        if filepath.parent != photos_dir.resolve():
+            raise HTTPException(status_code=400, detail="Ruta de archivo inválida.")
         filepath.write_bytes(content)
-        foto_url = f"/static/attendance_photos/{filename}"
+        foto_url = f"/api/v1/attendance/photo/{uuid_marca}"
 
     create_data = AttendanceCreate(
         usuario_id=user.id,
@@ -110,6 +141,30 @@ async def register_photo_mark(
     if background_tasks is None:
         background_tasks = BackgroundTasks()
     return AttendanceService(db).register(create_data, background_tasks)
+
+
+@router.get("/photo/{uuid_marca}", summary="Obtener evidencia fotográfica autenticada")
+def get_attendance_photo(
+    uuid_marca: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> Response:
+    """Retorna la foto biométrica exigiendo JWT y propiedad o rol de gestión."""
+    from app.repositories.attendance_repository import AttendanceRepository
+    from app.core.file_storage import STATIC_DIRECTORY
+
+    if not _UUID_RE.match(uuid_marca):
+        raise HTTPException(status_code=400, detail="UUID inválido.")
+    record = AttendanceRepository(db).get_by_uuid_marca(uuid_marca)
+    if not record:
+        raise HTTPException(status_code=404, detail="Registro no encontrado.")
+    if not is_manager(current_user) and record.usuario_id != current_user.id:
+        raise HTTPException(status_code=403, detail="No tienes permiso para ver esta evidencia.")
+    photos_dir = (STATIC_DIRECTORY / "attendance_photos").resolve()
+    filepath = (photos_dir / f"{uuid_marca}.jpg").resolve()
+    if filepath.parent != photos_dir or not filepath.exists():
+        raise HTTPException(status_code=404, detail="Evidencia fotográfica no encontrada.")
+    return Response(content=filepath.read_bytes(), media_type="image/jpeg")
 
 
 

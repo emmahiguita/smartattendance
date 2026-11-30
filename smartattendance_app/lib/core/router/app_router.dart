@@ -15,9 +15,7 @@ import '../../features/messaging/presentation/messages_screen.dart';
 import '../../features/attendance/presentation/screens/admin_dashboard_screen.dart';
 import '../../features/attendance/presentation/screens/confirmation_screen.dart';
 import '../../features/attendance/presentation/screens/home_screen.dart';
-import '../../features/auth/presentation/screens/forgot_password_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
-import '../../features/auth/presentation/screens/register_screen.dart';
 import '../../features/photo_attendance/presentation/local_attendance_home.dart';
 import '../../features/photo_attendance/presentation/local_providers.dart';
 import '../../features/photo_attendance/presentation/local_start_screen.dart';
@@ -29,8 +27,6 @@ import '../../features/settings/presentation/screens/settings_screen.dart';
 abstract final class AppRoutes {
   static const splash = '/';
   static const login = '/login';
-  static const register = '/register';
-  static const forgotPassword = '/forgot-password';
   static const home = '/home';
   static const qrScan = '/qr-scan';
   static const facialRecognition = '/facial-recognition';
@@ -50,8 +46,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       final session = ref.read(sessionControllerProvider);
       final path = state.matchedLocation;
       if (session is SessionUnknown || path == AppRoutes.splash) return null;
-      const public = {AppRoutes.login, AppRoutes.register, AppRoutes.forgotPassword};
-      if (session is SessionUnauthenticated && !public.contains(path)) {
+      if (session is SessionUnauthenticated && path != AppRoutes.login) {
         return AppRoutes.login;
       }
       const adminOnly = {
@@ -68,8 +63,6 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: AppRoutes.splash, builder: (_, __) => const LocalStartScreen()),
       GoRoute(path: AppRoutes.login, builder: (_, __) => const LoginScreen()),
-      GoRoute(path: AppRoutes.register, builder: (_, __) => const RegisterScreen()),
-      GoRoute(path: AppRoutes.forgotPassword, builder: (_, __) => const ForgotPasswordScreen()),
       GoRoute(path: AppRoutes.home, builder: (_, __) => const HomeScreen()),
       GoRoute(path: AppRoutes.messages, builder: (_, __) => const MessagesScreen()),
       GoRoute(path: AppRoutes.adminDashboard, builder: (_, __) => const AdminDashboardScreen()),

@@ -60,7 +60,6 @@ class WorkerManagementDetails extends StatelessWidget {
             decoration: BoxDecoration(
               color: _iosBlue.withValues(alpha: 0.12),
               shape: BoxShape.circle,
-              border: Border.all(color: _iosBlue.withValues(alpha: 0.28), width: 0.9),
             ),
             child: Text(initial, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: _iosBlue)),
           ),
@@ -79,9 +78,8 @@ class WorkerManagementDetails extends StatelessWidget {
             decoration: BoxDecoration(
               color: status.color.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: status.color.withValues(alpha: 0.35), width: 0.6),
             ),
-            child: Text(status.label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: status.color)),
+            child: Text(status.label, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: status.color)),
           ),
         ]),
         if (message != null)

@@ -56,14 +56,21 @@ class _HrOvertimeTabState extends ConsumerState<HrOvertimeTab> {
     }
   }
 
+  // QUÉ HACE: Renderiza cada etiqueta de filtro en una sola línea sin solaparse.
+  // CÓMO: `FittedBox(BoxFit.scaleDown)` ajusta el texto solo si excede su segmento.
   Widget _segLabel(String text, bool sel) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Text(
-          text,
-          style: TextStyle(
-            fontSize: 11.5,
-            fontWeight: sel ? FontWeight.w600 : FontWeight.w500,
-            color: context.cTextPrimary,
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            text,
+            maxLines: 1,
+            softWrap: false,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: sel ? FontWeight.w600 : FontWeight.w500,
+              color: context.cTextPrimary,
+            ),
           ),
         ),
       );
@@ -79,11 +86,15 @@ class _HrOvertimeTabState extends ConsumerState<HrOvertimeTab> {
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                CupertinoIcons.shield_lefthalf_fill,
-                size: 16,
-                color: context.cTextSecondary,
+              Padding(
+                padding: const EdgeInsets.only(top: 1),
+                child: Icon(
+                  CupertinoIcons.shield_lefthalf_fill,
+                  size: 16,
+                  color: context.cTextSecondary,
+                ),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -100,9 +111,10 @@ class _HrOvertimeTabState extends ConsumerState<HrOvertimeTab> {
         ),
         CupertinoSlidingSegmentedControl<String>(
           groupValue: _filter,
+          padding: const EdgeInsets.all(2),
           backgroundColor:
-              isDark ? const Color(0xFF121214) : const Color(0xFFF2F2F7),
-          thumbColor: isDark ? const Color(0xFF2C2C2E) : Colors.white,
+              isDark ? const Color(0xFF0E1B2E) : const Color(0xFFEAF0F8),
+          thumbColor: isDark ? const Color(0xFF1D3557) : Colors.white,
           children: {
             'pending': _segLabel('Pendientes', _filter == 'pending'),
             'approved': _segLabel('Aprobadas', _filter == 'approved'),
@@ -143,45 +155,34 @@ class _HrOvertimeTabState extends ConsumerState<HrOvertimeTab> {
             if (filtered.isEmpty) {
               return Padding(
                 padding: const EdgeInsets.symmetric(vertical: 20),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
+                child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Icon(
+                    _filter == 'pending' ? CupertinoIcons.checkmark_seal : CupertinoIcons.clock,
+                    size: 18,
+                    color: context.cTextSecondary,
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
                       _filter == 'pending'
-                          ? CupertinoIcons.checkmark_seal
-                          : CupertinoIcons.clock,
-                      size: 18,
-                      color: context.cTextSecondary,
+                          ? 'Sin horas extras pendientes de revisión'
+                          : 'No hay registros en esta categoría',
+                      style: TextStyle(fontSize: 13, color: context.cTextSecondary),
                     ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        _filter == 'pending'
-                            ? 'Sin horas extras pendientes de revisión'
-                            : 'No hay registros en esta categoría',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: context.cTextSecondary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ]),
               );
             }
 
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final day in filtered)
-                  HrOvertimeCard(
-                    day: day,
-                    busy: _busy,
-                    onApprove: () => _reviewDay(day, approve: true),
-                    onReject: () => _reviewDay(day, approve: false),
-                  ),
-              ],
-            );
+            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              for (final day in filtered)
+                HrOvertimeCard(
+                  day: day,
+                  busy: _busy,
+                  onApprove: () => _reviewDay(day, approve: true),
+                  onReject: () => _reviewDay(day, approve: false),
+                ),
+            ]);
           },
         ),
       ],

@@ -74,14 +74,19 @@ class WorkerHrOvertimeSection extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              'Jornada: ${day.date.year}-${day.date.month.toString().padLeft(2, '0')}-${day.date.day.toString().padLeft(2, '0')}',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: context.cTextSecondary,
+            Expanded(
+              child: Text(
+                'Jornada: ${day.date.year}-${day.date.month.toString().padLeft(2, '0')}-${day.date.day.toString().padLeft(2, '0')}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: context.cTextSecondary,
+                ),
               ),
             ),
+            const SizedBox(width: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
               decoration: BoxDecoration(
@@ -90,6 +95,8 @@ class WorkerHrOvertimeSection extends StatelessWidget {
               ),
               child: Text(
                 badgeText,
+                maxLines: 1,
+                softWrap: false,
                 style: TextStyle(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w700,

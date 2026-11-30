@@ -32,59 +32,65 @@ class _SettingsServerUrlRowState extends ConsumerState<SettingsServerUrlRow> {
     final controller = TextEditingController(text: notifier.currentUrl);
     final formKey = GlobalKey<FormState>();
 
-    final url = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Servidor Backend (Solo Admin)'),
-        content: Form(
-          key: formKey,
-          child: TextFormField(
-            controller: controller,
-            decoration: const InputDecoration(
-              labelText: 'URL del servidor',
-              hintText: 'https://servidor.empresa.co/api/v1',
-              helperText:
-                  'Incluye el puerto. /api/v1 se agrega automáticamente.',
-              helperMaxLines: 2,
-              border: OutlineInputBorder(),
+    final url = await () async {
+      try {
+        return await showDialog<String>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Servidor Backend (Solo Admin)'),
+            content: Form(
+              key: formKey,
+              child: TextFormField(
+                controller: controller,
+                decoration: const InputDecoration(
+                  labelText: 'URL del servidor',
+                  hintText: 'https://servidor.empresa.co/api/v1',
+                  helperText:
+                      'Incluye el puerto. /api/v1 se agrega automáticamente.',
+                  helperMaxLines: 2,
+                  border: OutlineInputBorder(),
+                ),
+                keyboardType: TextInputType.url,
+                autocorrect: false,
+                validator: (v) {
+                  if (v == null || v.trim().isEmpty) return 'Ingresa una URL';
+                  try {
+                    EnvironmentConfig.validateBaseUrl(v, requireHttps: EnvironmentConfig.enforcedHttps);
+                    return null;
+                  } on FormatException catch (error) {
+                    return error.message;
+                  }
+                },
+              ),
             ),
-            keyboardType: TextInputType.url,
-            autocorrect: false,
-            validator: (v) {
-              if (v == null || v.trim().isEmpty) return 'Ingresa una URL';
-              try {
-                EnvironmentConfig.validateBaseUrl(v, requireHttps: EnvironmentConfig.enforcedHttps);
-                return null;
-              } on FormatException catch (error) {
-                return error.message;
-              }
-            },
+            actions: [
+              if (notifier.isCustom)
+                TextButton(
+                  onPressed: () {
+                    notifier.resetToDefault();
+                    Navigator.pop(ctx, 'DEFAULT');
+                  },
+                  child: const Text('Restaurar default',
+                      style: TextStyle(color: AppColors.systemRed)),
+                ),
+              TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Cancelar')),
+              FilledButton(
+                onPressed: () {
+                  if (formKey.currentState!.validate()) {
+                    Navigator.pop(ctx, controller.text.trim());
+                  }
+                },
+                child: const Text('Guardar'),
+              ),
+            ],
           ),
-        ),
-        actions: [
-          if (notifier.isCustom)
-            TextButton(
-              onPressed: () {
-                notifier.resetToDefault();
-                Navigator.pop(ctx, 'DEFAULT');
-              },
-              child: const Text('Restaurar default',
-                  style: TextStyle(color: AppColors.systemRed)),
-            ),
-          TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancelar')),
-          FilledButton(
-            onPressed: () {
-              if (formKey.currentState!.validate()) {
-                Navigator.pop(ctx, controller.text.trim());
-              }
-            },
-            child: const Text('Guardar'),
-          ),
-        ],
-      ),
-    );
+        );
+      } finally {
+        controller.dispose();
+      }
+    }();
 
     if (url == 'DEFAULT') {
       _showSnack('URL restaurada al default', ok: true);
@@ -136,6 +142,7 @@ class _SettingsServerUrlRowState extends ConsumerState<SettingsServerUrlRow> {
           title: 'Dirección del servidor',
           subtitle: isCustom ? 'Personalizado: $display' : 'Default: $display',
           trailing: IconButton(
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               icon: const Icon(CupertinoIcons.pencil, size: 20),
               onPressed: _showServerDialog,
               tooltip: 'Cambiar servidor'),
@@ -145,6 +152,9 @@ class _SettingsServerUrlRowState extends ConsumerState<SettingsServerUrlRow> {
           child: SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+              ),
               onPressed: _testing ? null : _testConnection,
               icon: _testing
                   ? const SizedBox(

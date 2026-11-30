@@ -59,10 +59,10 @@ class _WorkerDialogState extends _WorkerDialogActions {
     return PopScope(
       canPop: !_saving,
       child: Scaffold(
-        backgroundColor: isDark ? Colors.black : context.cBackground,
+        backgroundColor: context.cBackground,
         appBar: AppBar(
           toolbarHeight: 50,
-          backgroundColor: isDark ? Colors.black : context.cBackground,
+          backgroundColor: context.cBackground,
           elevation: 0,
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(0.5),
@@ -157,8 +157,8 @@ class _WorkerDialogState extends _WorkerDialogActions {
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: isDark
-                            ? const Color(0xFF1C1C1E)
-                            : const Color(0xFF0F172A),
+                            ? const Color(0xFF0A66C2)
+                            : const Color(0xFF003882),
                         elevation: 0,
                         side: BorderSide(color: context.cBorder, width: 0.5),
                         shape: RoundedRectangleBorder(

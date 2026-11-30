@@ -1,243 +1,126 @@
+// ============================================================================
+// ARCHIVO: app_buttons.dart
+// QUÉ HACE: Provee el botón de autenticación federada con Google en estilo
+//           iOS Liquid Glass + Material Expressive, adaptable a claro y oscuro.
+// PARA QUÉ SIRVE: Permite iniciar sesión con Google OAuth (`id_token`) sin
+//                 romper la armonía visual translúcida de la pantalla Login.
+// CÓMO FUNCIONA: Combina `ClipRRect` + `BackdropFilter(18px)` con superficie
+//                translúcida, emblema vectorial "G" sin depender de red y
+//                objetivo táctil mínimo de 50dp accesible.
+// POR QUÉ: Depura métodos zombis no usados y cumple SRP (< 199 líneas).
+// ============================================================================
+
+import 'dart:ui';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
 
-/// Kit de botones al estilo iOS nativo (Cupertino).
-class AppButtons {
-  /// Botón principal azul iOS (Filled)
-  static Widget primary({
+/// Kit de botones corporativos Liquid Glass para autenticación federada.
+abstract final class AppButtons {
+  /// Botón "Continuar con Google" conectado al flujo OAuth (`POST /auth/google`).
+  ///
+  /// Entradas: [context] para tokens de tema, [onPressed] nulo cuando está
+  /// cargando y [text] opcional. Salida: [Widget] accesible de altura mínima 50dp.
+  static Widget googleAuth({
     required BuildContext context,
-    required String text,
-    required VoidCallback onPressed,
-    IconData? icon,
-    bool isLoading = false,
+    required VoidCallback? onPressed,
+    String text = 'Continuar con Google',
   }) {
-    return SizedBox(
-      width: double.infinity,
-      child: CupertinoButton(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        color: AppColors.primary,
-        borderRadius: BorderRadius.circular(14),
-        onPressed: isLoading ? null : onPressed,
-        child: isLoading
-            ? const CupertinoActivityIndicator(color: CupertinoColors.white)
-            : Row(
+    final isDark = context.isDark;
+    final glassStart = isDark
+        ? Colors.white.withValues(alpha: 0.14)
+        : Colors.white.withValues(alpha: 0.86);
+    final glassEnd = isDark
+        ? Colors.white.withValues(alpha: 0.06)
+        : const Color(0xFFF1F5F9).withValues(alpha: 0.78);
+    final labelColor = isDark ? Colors.white : const Color(0xFF0F172A);
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [glassStart, glassEnd],
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.08),
+                blurRadius: 14,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: SizedBox(
+            width: double.infinity,
+            height: 50,
+            child: CupertinoButton(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              borderRadius: BorderRadius.circular(16),
+              onPressed: onPressed,
+              child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (icon != null) ...[
-                    Icon(icon, color: Colors.white, size: 22),
-                    const SizedBox(width: 8),
-                  ],
-                  Text(
-                    text,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: -0.41,
+                  const _GoogleBadge(),
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: Text(
+                      text,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: labelColor,
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -0.25,
+                      ),
                     ),
                   ),
                 ],
               ),
-      ),
-    );
-  }
-
-  /// Botón secundario iOS (Tonal) — fondo contextual (claro en light, oscuro en dark)
-  static Widget secondary({
-    required BuildContext context,
-    required String text,
-    required VoidCallback onPressed,
-    IconData? icon,
-  }) {
-    return SizedBox(
-      width: double.infinity,
-      child: CupertinoButton(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        color: context.cGray5,
-        borderRadius: BorderRadius.circular(14),
-        onPressed: onPressed,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (icon != null) ...[
-              Icon(icon, color: AppColors.systemBlue, size: 22),
-              const SizedBox(width: 8),
-            ],
-            Text(
-              text,
-              style: const TextStyle(
-                color: AppColors.systemBlue,
-                fontSize: 17,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -0.41,
-              ),
             ),
-          ],
+          ),
         ),
       ),
     );
   }
+}
 
-  /// Botón sin fondo (Texto interactivo iOS)
-  static Widget outline({
-    required BuildContext context,
-    required String text,
-    required VoidCallback onPressed,
-    IconData? icon,
-  }) {
-    return CupertinoButton(
-      padding: EdgeInsets.zero,
-      onPressed: onPressed,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, color: AppColors.systemBlue, size: 22),
-            const SizedBox(width: 6),
-          ],
-          Text(
-            text,
-            style: const TextStyle(
-              color: AppColors.systemBlue,
-              fontSize: 17,
-              fontWeight: FontWeight.w400,
-              letterSpacing: -0.41,
-            ),
+/// Insignia local minimalista de Google sin dependencia de red ni parpadeos.
+class _GoogleBadge extends StatelessWidget {
+  const _GoogleBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = context.isDark;
+    return Container(
+      width: 24,
+      height: 24,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: isDark ? Colors.white : const Color(0xFFF8FAFC),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.12),
+            blurRadius: 4,
+            offset: const Offset(0, 1),
           ),
         ],
       ),
-    );
-  }
-
-  /// Botón "Iniciar sesión con Google" — conectado al flujo REAL de Google
-  /// Sign-In (id_token → POST /auth/google). [onPressed] null = deshabilitado.
-  static Widget googleAuth({
-    required BuildContext context,
-    required VoidCallback? onPressed,
-    String text = "Continuar con Google",
-  }) {
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.systemGray4, width: 0.5),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            )
-          ]),
-      child: CupertinoButton(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        onPressed: onPressed,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Image.network(
-              'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Google_%22G%22_logo.svg/480px-Google_%22G%22_logo.svg.png',
-              height: 22,
-              width: 22,
-              errorBuilder: (context, error, stackTrace) =>
-                  const Icon(Icons.android, color: AppColors.systemGray),
-            ),
-            const SizedBox(width: 12),
-            Text(
-              text,
-              style: const TextStyle(
-                color: Colors.black,
-                fontSize: 17,
-                fontWeight: FontWeight.w500,
-                letterSpacing: -0.41,
-              ),
-            ),
-          ],
+      child: const Text(
+        'G',
+        style: TextStyle(
+          color: Color(0xFF2563EB),
+          fontSize: 14,
+          fontWeight: FontWeight.w800,
+          height: 1.0,
         ),
-      ),
-    );
-  }
-
-  // ─── MATERIAL 3 ICON BUTTONS (Adaptados a iOS) ─────────────────────────────
-
-  static Widget iconStandard({
-    required VoidCallback onPressed,
-    required IconData icon,
-    Color? color,
-    double size = 24.0,
-    String? tooltip,
-  }) {
-    return CupertinoButton(
-      padding: EdgeInsets.zero,
-      onPressed: onPressed,
-      child: Icon(icon, size: size, color: color ?? AppColors.systemBlue),
-    );
-  }
-
-  static Widget iconFilled({
-    required VoidCallback onPressed,
-    required IconData icon,
-    Color? backgroundColor,
-    Color? iconColor,
-    double size = 24.0,
-    String? tooltip,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: backgroundColor ?? AppColors.systemBlue,
-        shape: BoxShape.circle,
-      ),
-      child: CupertinoButton(
-        padding: const EdgeInsets.all(8),
-        onPressed: onPressed,
-        child: Icon(icon, size: size, color: iconColor ?? Colors.white),
-      ),
-    );
-  }
-
-  static Widget iconTonal({
-    required BuildContext context,
-    required VoidCallback onPressed,
-    required IconData icon,
-    Color? backgroundColor,
-    Color? iconColor,
-    double size = 24.0,
-    String? tooltip,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: backgroundColor ?? context.cGray5,
-        shape: BoxShape.circle,
-      ),
-      child: CupertinoButton(
-        padding: const EdgeInsets.all(8),
-        onPressed: onPressed,
-        child: Icon(icon, size: size, color: iconColor ?? AppColors.systemBlue),
-      ),
-    );
-  }
-
-  static Widget iconOutlined({
-    required BuildContext context,
-    required VoidCallback onPressed,
-    required IconData icon,
-    Color? borderColor,
-    Color? iconColor,
-    double size = 24.0,
-    String? tooltip,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        border: Border.all(color: borderColor ?? context.cGray4),
-        shape: BoxShape.circle,
-      ),
-      child: CupertinoButton(
-        padding: const EdgeInsets.all(8),
-        onPressed: onPressed,
-        child: Icon(icon, size: size, color: iconColor ?? context.cGray),
       ),
     );
   }

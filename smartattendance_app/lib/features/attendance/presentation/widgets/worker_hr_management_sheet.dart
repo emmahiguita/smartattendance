@@ -8,9 +8,9 @@
 // POR QUÉ: Sustituye cajas Material por secciones iOS limpias (< 190 líneas).
 // ============================================================================
 
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../core/design_system/app_dialogs.dart';
 import '../../../../core/design_system/ios_floating_glass_sheet.dart';
 import 'worker_password_dialog.dart';
 import 'worker_management_details.dart';
@@ -103,15 +103,16 @@ class _WorkerHrManagementSheetState extends ConsumerState<WorkerHrManagementShee
 
   /// QUÉ HACE: Desvincula al colaborador de la tabla `workers` tras confirmación.
   Future<void> _deleteWorker() async {
-    final confirmed = await showCupertinoDialog<bool>(
-      context: context,
-      builder: (ctx) => CupertinoAlertDialog(
-        title: const Text('Dar de Baja Colaborador'),
-        content: Text('¿Deseas desvincular a "${_worker.name}" de la nómina y registros locales?'),
-        actions: [CupertinoDialogAction(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')), CupertinoDialogAction(isDestructiveAction: true, onPressed: () => Navigator.pop(ctx, true), child: const Text('Desvincular'))],
-      ),
+    final confirmed = await AppDialogs.confirm(
+      context,
+      title: 'Dar de Baja Colaborador',
+      message:
+          '¿Deseas desvincular a "${_worker.name}" de la nómina y registros locales?',
+      confirmLabel: 'Desvincular',
+      isDestructive: true,
+      icon: Icons.person_remove_outlined,
     );
-    if (confirmed == true && mounted) {
+    if (confirmed && mounted) {
       try {
         await ref.read(localAdminStoreProvider).deleteWorker(_worker.id);
         ref.invalidate(localWorkersProvider);

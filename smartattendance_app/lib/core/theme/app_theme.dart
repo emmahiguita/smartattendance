@@ -1,40 +1,31 @@
 // ============================================================================
 // ARCHIVO: app_theme.dart
-// QUÉ HACE: Configura tipografía, contraste, controles Material 3 / Cupertino y
-//           transiciones de página nativas estilo Apple iOS en toda la app.
-// CÓMO FUNCIONA: Define temas claro y oscuro (#000000 OLED) con botones, campos,
-//                divisores de 0.5px y `CupertinoPageTransitionsBuilder` global.
-// POR QUÉ: Garantiza estética y física de navegación iOS profesional sin cambiar
-//          colores, íconos ni jerarquía visual (< 200 líneas).
+// QUÉ HACE: Configura los temas Material 3 + Cupertino (Claro y Oscuro Azul
+//           Noche #07101E) con transiciones nativas iOS y botones legibles.
+// PARA QUÉ SIRVE: Garantiza contraste AA/AAA en textos, campos, botones y
+//                 diálogos en toda la aplicación multiplataforma.
+// CÓMO FUNCIONA: Define `ColorScheme`, `FilledButtonTheme`, `ElevatedButtonTheme`,
+//                `TextButtonTheme` e `InputDecorationTheme` sobre `AppColors`.
+// POR QUÉ: Elimina botones blancos sobre texto blanco y cumple <= 199 líneas.
 // ============================================================================
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'app_colors.dart';
+import 'app_component_themes.dart';
+import 'app_typography.dart';
 export '../design_system/design_system.dart';
 export 'theme_colors.dart';
 
+/// Fábrica central de temas claro y oscuro de BuenTiempo.
 class AppTheme {
   static const String? fontSans = null;
   static const String? editorialSerif = null;
-  static const List<String> iosFontFallbacks = [
-    '-apple-system',
-    'BlinkMacSystemFont',
-    'SF Pro Text',
-    'SF Pro Display',
-    'Roboto',
-    'sans-serif',
-  ];
-  static const List<String> editorialFallbacks = iosFontFallbacks;
-  static const List<FontFeature> editorialFeatures = [
-    FontFeature.enable('kern'),
-    FontFeature.enable('liga'),
-    FontFeature.tabularFigures(),
-  ];
+  static const List<String> iosFontFallbacks = AppTypography.iosFontFallbacks;
+  static const List<String> editorialFallbacks = AppTypography.iosFontFallbacks;
+  static const List<FontFeature> editorialFeatures =
+      AppTypography.editorialFeatures;
 
-  // QUÉ HACE: Aplica transición horizontal con paralaje estilo iOS en todas las plataformas.
-  // CÓMO: Mapea cada TargetPlatform a CupertinoPageTransitionsBuilder.
-  // POR QUÉ: Unifica el desplazamiento lateral fluido y gesto de retroceso estilo iPhone.
   static const PageTransitionsTheme _iosPageTransitions = PageTransitionsTheme(
     builders: {
       TargetPlatform.android: CupertinoPageTransitionsBuilder(),
@@ -53,17 +44,19 @@ class AppTheme {
     final bg = isDark ? AppColors.darkBackground : AppColors.background;
     final surf = isDark ? AppColors.darkSurface : AppColors.surface;
     final txt = isDark ? AppColors.darkTextPrimary : AppColors.textPrimary;
-    final txtSec = isDark ? AppColors.darkTextSecondary : AppColors.textSecondary;
+    final txtSec =
+        isDark ? AppColors.darkTextSecondary : AppColors.textSecondary;
     final sep = isDark ? AppColors.darkBorder : AppColors.separator;
-    final primary = isDark ? const Color(0xFFF8FAFC) : const Color(0xFF0F172A);
-    final onPrimary = isDark ? Colors.black : Colors.white;
+    final btnPrimary = isDark ? AppColors.accent : AppColors.primary;
+    final textAccent =
+        isDark ? AppColors.accentIndigoDark : AppColors.primary;
 
     return ThemeData(
       useMaterial3: true,
       pageTransitionsTheme: _iosPageTransitions,
       cupertinoOverrideTheme: CupertinoThemeData(
         brightness: isDark ? Brightness.dark : Brightness.light,
-        primaryColor: primary,
+        primaryColor: textAccent,
         scaffoldBackgroundColor: bg,
         barBackgroundColor: bg,
       ),
@@ -73,10 +66,10 @@ class AppTheme {
       fontFamilyFallback: editorialFallbacks,
       colorScheme: ColorScheme(
         brightness: isDark ? Brightness.dark : Brightness.light,
-        primary: primary,
-        onPrimary: onPrimary,
-        secondary: isDark ? const Color(0xFFCBD5E1) : const Color(0xFF334155),
-        onSecondary: onPrimary,
+        primary: btnPrimary,
+        onPrimary: Colors.white,
+        secondary: isDark ? const Color(0xFF94A3B8) : const Color(0xFF334155),
+        onSecondary: isDark ? const Color(0xFF07101E) : Colors.white,
         error: isDark ? AppColors.errorDark : AppColors.error,
         onError: Colors.white,
         surface: surf,
@@ -85,7 +78,7 @@ class AppTheme {
       scaffoldBackgroundColor: bg,
       canvasColor: surf,
       cardColor: surf,
-      textTheme: _buildTextTheme(isDark),
+      textTheme: AppTypography.buildTextTheme(isDark),
       appBarTheme: AppBarTheme(
         backgroundColor: bg,
         elevation: 0,
@@ -104,7 +97,7 @@ class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: isDark ? const Color(0xFF1E293B) : const Color(0xFF0F172A),
+          backgroundColor: btnPrimary,
           foregroundColor: Colors.white,
           elevation: 0,
           shape: RoundedRectangleBorder(
@@ -121,7 +114,7 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: isDark ? const Color(0xFF1E293B) : const Color(0xFF0F172A),
+          backgroundColor: btnPrimary,
           foregroundColor: Colors.white,
           elevation: 0,
           minimumSize: const Size.fromHeight(DesignTokens.buttonHeight),
@@ -136,6 +129,9 @@ class AppTheme {
             fontFeatures: editorialFeatures,
           ),
         ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: textAccent),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
@@ -157,8 +153,8 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: isDark
-            ? Colors.white.withValues(alpha: 0.05)
-            : const Color(0xFFFFFFFF),
+            ? Colors.white.withValues(alpha: 0.06)
+            : AppColors.surface,
         contentPadding:
             const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
         border: OutlineInputBorder(
@@ -171,7 +167,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(DesignTokens.radiusButton),
-          borderSide: BorderSide(color: primary, width: 1.0),
+          borderSide: BorderSide(color: textAccent, width: 1.2),
         ),
         hintStyle: TextStyle(color: txtSec, fontSize: 13),
         labelStyle: TextStyle(color: txtSec, fontSize: 13),
@@ -181,34 +177,11 @@ class AppTheme {
         thickness: 0.5,
         space: 1,
       ),
-    );
-  }
-
-  static TextTheme _buildTextTheme(bool dark) {
-    final primary = dark ? AppColors.darkTextPrimary : AppColors.textPrimary;
-    final secondary =
-        dark ? AppColors.darkTextSecondary : AppColors.textSecondary;
-    TextStyle style(double size, FontWeight weight, {bool muted = false}) =>
-        TextStyle(
-          fontFamilyFallback: iosFontFallbacks,
-          fontFeatures: editorialFeatures,
-          fontSize: size,
-          fontWeight: weight,
-          height: 1.35,
-          color: muted ? secondary : primary,
-        );
-    return TextTheme(
-      displayLarge: style(28, FontWeight.w700),
-      displayMedium: style(24, FontWeight.w700),
-      headlineLarge: style(20, FontWeight.w700),
-      headlineMedium: style(18, FontWeight.w600),
-      titleLarge: style(17, FontWeight.w600),
-      titleMedium: style(15, FontWeight.w600),
-      bodyLarge: style(15, FontWeight.w400),
-      bodyMedium: style(13.5, FontWeight.w400),
-      bodySmall: style(12, FontWeight.w400, muted: true),
-      labelLarge: style(13.5, FontWeight.w600),
-      labelSmall: style(11.5, FontWeight.w600, muted: true),
+      dialogTheme: AppComponentThemes.dialogTheme(isDark),
+      progressIndicatorTheme: AppComponentThemes.progressIndicatorTheme(isDark),
+      snackBarTheme: AppComponentThemes.snackBarTheme(isDark),
+      tabBarTheme: AppComponentThemes.tabBarTheme(isDark),
+      tooltipTheme: AppComponentThemes.tooltipTheme(isDark),
     );
   }
 }

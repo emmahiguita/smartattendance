@@ -14,12 +14,12 @@
 
 import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
-import '../../../../core/utils/roles.dart';
 import '../../../../core/validators/input_validators.dart';
 import '../domain/local_actor.dart';
 import '../domain/photo_record.dart';
 import '../domain/shift_template.dart';
 import '../domain/work_schedule.dart';
+import 'job_positions_store.dart';
 import 'journey_review_store.dart';
 import 'local_shift_store.dart';
 import 'photo_database.dart';
@@ -37,6 +37,14 @@ class LocalAdminStore {
     requireAdmin: requireManagement,
     ensureDefaultData: ensureDefaultData,
     getSetting: setting,
+  );
+
+  late final JobPositionsStore _positionsStore = JobPositionsStore(
+    database: database,
+    requireAdmin: requireAdmin,
+    requireManagement: requireManagement,
+    getSetting: setting,
+    saveSetting: saveSetting,
   );
 
   void requireAdmin() {
@@ -61,57 +69,12 @@ class LocalAdminStore {
     await (await database.database).insert('local_settings', {'name': name, 'value': value}, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
-  /// QUÉ HACE: Obtiene los puestos personalizados creados por el Administrador.
-  Future<List<String>> customJobPositions() async {
-    final raw = await setting('custom_job_positions');
-    if (raw == null || raw.isEmpty) return const [];
-    try {
-      return (jsonDecode(raw) as List).map((e) => e.toString().trim()).where((s) => s.isNotEmpty).toList();
-    } catch (_) {
-      return const [];
-    }
-  }
-
-  /// QUÉ HACE: Permite al Administrador crear un nuevo puesto laboral aplicable en equipos y personal.
-  Future<List<String>> addCustomJobPosition(String position) async {
-    requireAdmin();
-    final clean = position.trim();
-    if (clean.length < 2) throw const FormatException('Ingresa un nombre válido para el puesto.');
-    final current = await customJobPositions();
-    if (!current.any((p) => p.toLowerCase() == clean.toLowerCase()) &&
-        !AppRoles.rolesForAdmin.any((p) => p.toLowerCase() == clean.toLowerCase())) {
-      final updated = [...current, clean];
-      await saveSetting('custom_job_positions', jsonEncode(updated));
-      return updated;
-    }
-    return current;
-  }
-
-  /// QUÉ HACE: Obtiene los puestos habilitados en una cuadrilla (ej. Operador, Colaborador, Operario).
-  Future<List<String>> crewPositions(int? crewId) async {
-    if (crewId != null) {
-      final raw = await setting('crew_positions_$crewId');
-      if (raw != null && raw.isNotEmpty) {
-        try {
-          final list = (jsonDecode(raw) as List).map((e) => e.toString()).toList();
-          if (list.isNotEmpty) return list;
-        } catch (_) {}
-      }
-    }
-    final custom = await customJobPositions();
-    return ['Operador', 'Colaborador', 'Operario', 'Promotor', 'Técnico de Campo', ...custom];
-  }
-
-  /// QUÉ HACE: Guarda los puestos habilitados para una cuadrilla específica.
-  Future<void> saveCrewPositions(int crewId, List<String> positions) async {
-    requireManagement();
-    final clean = positions.map((e) => e.trim()).where((e) => e.isNotEmpty).toSet().toList();
-    await (await database.database).insert(
-      'local_settings',
-      {'name': 'crew_positions_$crewId', 'value': jsonEncode(clean)},
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
-  }
+  Future<List<String>> customJobPositions() => _positionsStore.customJobPositions();
+  Future<List<String>> addCustomJobPosition(String position) => _positionsStore.addCustomJobPosition(position);
+  Future<List<String>> renameCustomJobPosition(String oldName, String newName) => _positionsStore.renameCustomJobPosition(oldName, newName);
+  Future<List<String>> deleteCustomJobPosition(String position) => _positionsStore.deleteCustomJobPosition(position);
+  Future<List<String>> crewPositions(int? crewId) => _positionsStore.crewPositions(crewId);
+  Future<void> saveCrewPositions(int crewId, List<String> positions) => _positionsStore.saveCrewPositions(crewId, positions);
 
   Future<List<Map<String, Object?>>> rows(String table) async {
     if (!const ['crews', 'work_zones', 'workers'].contains(table)) throw ArgumentError('Tabla no permitida: $table');

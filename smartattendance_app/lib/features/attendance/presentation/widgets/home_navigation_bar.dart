@@ -1,22 +1,22 @@
 // ============================================================================
 // ARCHIVO: home_navigation_bar.dart
-// QUÉ HACE: Barra de navegación inferior iOS/Android con cápsula flotante 3D y
-//           píldora activa azul real 3D arrastrable ("Inicio", "Equipos",
-//           "Mapa", "Perfil") con sombras multicapa y textos 100% legibles.
-// CÓMO FUNCIONA: Soporta arrastre horizontal continuo estilo iOS y toque directo
-//                con interpolación elástica (`Cubic(0.22, 1.0, 0.36, 1.0)`).
-// POR QUÉ: Diseño y lógica 100% idénticos en iOS y Android (< 195 líneas).
+// QUÉ HACE: Coordina el estado elástico del dock inferior flotante Liquid Glass
+//           sin borde, sincroniza pestañas y expone `dockClearance(context)`.
+// PARA QUÉ SIRVE: Navegación principal ("Inicio", "Equipos", "Mapa", "Perfil")
+//                 con despeje inferior unificado para evitar filas tapadas.
+// CÓMO FUNCIONA: Gestiona `AnimationController` y gestos horizontales, delegando
+//                el renderizado cristalino a `home_navigation_bar_glass.dart`.
+// POR QUÉ: Cumple SRP (< 199 líneas físicas) y libera recursos en `dispose()`.
 // ============================================================================
 
 import 'dart:math' as math;
 import 'dart:ui';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/theme/app_theme.dart';
+import 'home_navigation_bar_glass.dart';
 
-typedef _NavSpec = ({int index, IconData icon, IconData activeIcon, String label});
-
+/// Barra de navegación inferior flotante estilo iOS Liquid Glass sin borde.
 class HomeNavigationBar extends StatefulWidget {
   const HomeNavigationBar({
     super.key,
@@ -24,6 +24,10 @@ class HomeNavigationBar extends StatefulWidget {
     required this.isAdmin,
     required this.onNavChanged,
   });
+
+  /// Altura de despeje inferior para que ninguna fila quede oculta bajo el dock.
+  static double dockClearance(BuildContext context) =>
+      MediaQuery.paddingOf(context).bottom + 120.0;
 
   final int currentNav;
   final bool isAdmin;
@@ -41,15 +45,9 @@ class _HomeNavigationBarState extends State<HomeNavigationBar>
   double? _dragSlot;
   int _lastHapticSlot = 0;
 
-  List<_NavSpec> _specs() => [
-        (index: 0, icon: CupertinoIcons.house, activeIcon: CupertinoIcons.house_fill, label: 'Inicio'),
-        if (widget.isAdmin)
-          (index: 1, icon: CupertinoIcons.person_2, activeIcon: CupertinoIcons.person_2_fill, label: 'Equipos'),
-        (index: 2, icon: CupertinoIcons.map, activeIcon: CupertinoIcons.map_fill, label: 'Mapa'),
-        (index: 3, icon: CupertinoIcons.person, activeIcon: CupertinoIcons.person_fill, label: 'Perfil'),
-      ];
+  List<NavSpec> _specs() => buildDockNavSpecs(isAdmin: widget.isAdmin);
 
-  int _slotForNav(List<_NavSpec> items, int nav) =>
+  int _slotForNav(List<NavSpec> items, int nav) =>
       items.indexWhere((e) => e.index == nav).clamp(0, items.length - 1);
 
   double get _currentSlot {
@@ -61,11 +59,8 @@ class _HomeNavigationBarState extends State<HomeNavigationBar>
   @override
   void initState() {
     super.initState();
-    _slotCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 260),
-      value: 1.0,
-    )..addListener(() {
+    _slotCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 260), value: 1.0)
+      ..addListener(() {
         if (mounted && _dragSlot == null) setState(() {});
       });
     final initial = _slotForNav(_specs(), widget.currentNav).toDouble();
@@ -87,9 +82,10 @@ class _HomeNavigationBarState extends State<HomeNavigationBar>
     _slotCtrl.forward(from: 0.0);
   }
 
-  void _updateDrag(double localDx, double width, List<_NavSpec> items) {
+  void _updateDrag(double localDx, double width, List<NavSpec> items) {
     if (width <= 0 || items.isEmpty) return;
-    final raw = ((localDx / width) * items.length - 0.5).clamp(0.0, (items.length - 1).toDouble());
+    final raw = ((localDx / width) * items.length - 0.5)
+        .clamp(0.0, (items.length - 1).toDouble());
     final nearest = raw.round().clamp(0, items.length - 1);
     if (nearest != _lastHapticSlot) {
       _lastHapticSlot = nearest;
@@ -99,7 +95,7 @@ class _HomeNavigationBarState extends State<HomeNavigationBar>
     setState(() => _dragSlot = raw);
   }
 
-  void _endDrag(List<_NavSpec> items) {
+  void _endDrag(List<NavSpec> items) {
     final current = _dragSlot;
     if (current == null) return;
     final targetSlot = current.round().clamp(0, items.length - 1);
@@ -123,8 +119,10 @@ class _HomeNavigationBarState extends State<HomeNavigationBar>
     final isDark = context.isDark;
     final items = _specs();
     final slot = _currentSlot.clamp(0.0, (items.length - 1).toDouble());
-    final alignX = items.length <= 1 ? 0.0 : -1.0 + (2.0 * slot / (items.length - 1));
-    final inFlight = _slotCtrl.isAnimating ? math.sin(_slotCtrl.value * math.pi) : 0.0;
+    final alignX =
+        items.length <= 1 ? 0.0 : -1.0 + (2.0 * slot / (items.length - 1));
+    final inFlight =
+        _slotCtrl.isAnimating ? math.sin(_slotCtrl.value * math.pi) : 0.0;
     final lensScale = _dragSlot != null ? 1.03 : (1.0 + inFlight * 0.02);
 
     return MediaQuery.withClampedTextScaling(
@@ -132,78 +130,18 @@ class _HomeNavigationBarState extends State<HomeNavigationBar>
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 0, 22, 6),
+          padding: const EdgeInsets.fromLTRB(22, 0, 22, 8),
           child: Center(
             heightFactor: 1,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 312),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: isDark
-                        ? const [Color(0xFF142238), Color(0xFF0D1728)]
-                        : const [Color(0xFFFBFDFF), Color(0xFFEEF2FA)],
-                  ),
-                  borderRadius: BorderRadius.circular(26),
-                  boxShadow: [
-                    BoxShadow(
-                      color: isDark
-                          ? Colors.black.withValues(alpha: 0.62)
-                          : const Color(0xFF001845).withValues(alpha: 0.22),
-                      blurRadius: 18,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
-                ),
+              constraints: const BoxConstraints(maxWidth: 320),
+              child: LiquidGlassDockCapsule(
+                isDark: isDark,
                 child: SizedBox(
-                  height: 48,
+                  height: 54,
                   child: Padding(
                     padding: const EdgeInsets.all(3.5),
-                    child: LayoutBuilder(
-                      builder: (context, c) => GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTapUp: (d) {
-                          final s = ((d.localPosition.dx / c.maxWidth) * items.length)
-                              .floor()
-                              .clamp(0, items.length - 1);
-                          if (items[s].index != widget.currentNav) HapticFeedback.selectionClick();
-                          _animateToSlot(s.toDouble());
-                          widget.onNavChanged(items[s].index);
-                        },
-                        onHorizontalDragStart: (d) {
-                          _slotCtrl.stop();
-                          HapticFeedback.lightImpact();
-                          _updateDrag(d.localPosition.dx, c.maxWidth, items);
-                        },
-                        onHorizontalDragUpdate: (d) => _updateDrag(d.localPosition.dx, c.maxWidth, items),
-                        onHorizontalDragEnd: (_) => _endDrag(items),
-                        onHorizontalDragCancel: () => _endDrag(items),
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Align(
-                              alignment: Alignment(alignX, 0),
-                              child: FractionallySizedBox(
-                                widthFactor: 1 / items.length,
-                                heightFactor: 1,
-                                child: Transform.scale(
-                                  scale: lensScale,
-                                  child: const _RoyalBlueActivePill(),
-                                ),
-                              ),
-                            ),
-                            Row(
-                              children: [
-                                for (var i = 0; i < items.length; i++)
-                                  _buildItem(items[i], i, slot, isDark),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+                    child: LayoutBuilder(builder: (_, c) => _buildTrack(c.maxWidth, items, slot, alignX, lensScale, isDark)),
                   ),
                 ),
               ),
@@ -214,61 +152,38 @@ class _HomeNavigationBarState extends State<HomeNavigationBar>
     );
   }
 
-  Widget _buildItem(_NavSpec spec, int slotIndex, double currentSlot, bool isDark) {
-    final proximity = Curves.easeOut.transform((1.0 - (currentSlot - slotIndex).abs()).clamp(0.0, 1.0));
-    final isFocused = proximity > 0.52;
-    final idleColor = isDark ? Colors.white70 : const Color(0xFF0F172A);
-    final itemColor = Color.lerp(idleColor, Colors.white, proximity) ?? idleColor;
-
-    return Expanded(
-      child: Semantics(
-        selected: isFocused,
-        button: true,
-        label: spec.label,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
+  Widget _buildTrack(double width, List<NavSpec> items, double slot, double alignX, double lensScale, bool isDark) =>
+      GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapUp: (d) {
+          final s = ((d.localPosition.dx / width) * items.length).floor().clamp(0, items.length - 1);
+          if (items[s].index != widget.currentNav) HapticFeedback.selectionClick();
+          _animateToSlot(s.toDouble());
+          widget.onNavChanged(items[s].index);
+        },
+        onHorizontalDragStart: (d) {
+          _slotCtrl.stop();
+          HapticFeedback.lightImpact();
+          _updateDrag(d.localPosition.dx, width, items);
+        },
+        onHorizontalDragUpdate: (d) => _updateDrag(d.localPosition.dx, width, items),
+        onHorizontalDragEnd: (_) => _endDrag(items),
+        onHorizontalDragCancel: () => _endDrag(items),
+        child: Stack(
+          alignment: Alignment.center,
           children: [
-            Icon(isFocused ? spec.activeIcon : spec.icon, size: 17.5, color: itemColor),
-            const SizedBox(height: 1.5),
-            Text(
-              spec.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 10.2,
-                height: 1.05,
-                letterSpacing: -0.15,
-                fontWeight: isFocused ? FontWeight.w800 : FontWeight.w700,
-                color: itemColor,
-                fontFeatures: AppTheme.editorialFeatures,
+            Align(
+              alignment: Alignment(alignX, 0),
+              child: FractionallySizedBox(
+                widthFactor: 1 / items.length,
+                heightFactor: 1,
+                child: Transform.scale(scale: lensScale, child: const RoyalBlueActivePill()),
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _RoyalBlueActivePill extends StatelessWidget {
-  const _RoyalBlueActivePill();
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(27),
-          gradient: const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF005AC8), Color(0xFF003885)],
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF003885).withValues(alpha: 0.36),
-              blurRadius: 10,
-              offset: const Offset(0, 3),
-            ),
+            Row(children: [
+              for (var i = 0; i < items.length; i++)
+                LiquidGlassDockItem(spec: items[i], slotIndex: i, currentSlot: slot, isDark: isDark),
+            ]),
           ],
         ),
       );

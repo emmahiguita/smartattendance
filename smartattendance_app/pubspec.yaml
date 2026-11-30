@@ -1,5 +1,5 @@
 name: smartattendance
-description: "Sistema Inteligente de Control de Asistencia Empresarial — Flutter + FastAPI"
+description: "Control de asistencia empresarial y jornadas — BuenTiempo"
 publish_to: 'none'
 version: 1.0.0+1
 

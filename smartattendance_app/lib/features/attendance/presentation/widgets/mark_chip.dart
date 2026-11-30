@@ -35,13 +35,9 @@ class MarkChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final borderColor = isNext
-        ? AppColors.primary.withValues(alpha: 0.8)
-        : (active ? AppColors.success.withValues(alpha: 0.45) : context.cBorder.withValues(alpha: 0.5));
-
     final bgColor = isNext
-        ? AppColors.primary.withValues(alpha: 0.10)
-        : (active ? AppColors.success.withValues(alpha: 0.08) : context.cSurface.withValues(alpha: 0.45));
+        ? AppColors.primary.withValues(alpha: 0.12)
+        : (active ? AppColors.success.withValues(alpha: 0.10) : context.cSurface.withValues(alpha: 0.50));
 
     final fgIconColor = active
         ? AppColors.systemGreen
@@ -62,10 +58,6 @@ class MarkChip extends StatelessWidget {
           decoration: BoxDecoration(
             color: bgColor,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: borderColor,
-              width: isNext ? 1.2 : 0.8,
-            ),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,

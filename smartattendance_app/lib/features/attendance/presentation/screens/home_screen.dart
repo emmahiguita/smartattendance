@@ -164,7 +164,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     return Scaffold(
       extendBody: true,
       extendBodyBehindAppBar: navIdx == 0,
-      backgroundColor: context.isDark ? Colors.black : Colors.white,
+      backgroundColor: context.cBackground,
       appBar: CorporateAppBar(
         user: user,
         currentNavIndex: navIdx,

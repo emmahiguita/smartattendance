@@ -27,7 +27,7 @@ class EmployeeCredentialCard extends StatefulWidget {
     required this.employeeId,
     required this.role,
     this.department = 'Operaciones',
-    this.companyName = 'SmartAttendance Enterprise',
+    this.companyName = 'BuenTiempo',
     this.photoPath,
     this.isActive = true,
     this.credentialStatus = 'VIGENTE',

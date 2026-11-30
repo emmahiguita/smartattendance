@@ -14,7 +14,7 @@ from app.schemas.crew import (
     WorkZoneCreate,
     WorkZoneResponse,
 )
-from app.api.v1.deps import get_current_user, require_admin, is_admin
+from app.api.v1.deps import get_current_user, require_admin, is_admin, is_manager
 
 router = APIRouter(tags=["Cuadrillas y Geocercas"])
 
@@ -69,7 +69,12 @@ def create_crew(
     current_user: User = Depends(get_current_user),
 ) -> CrewResponse:
     """Crea una cuadrilla con sus puestos autorizados. Admins y Supervisores."""
-    if not is_admin(current_user) and data.supervisor_document != current_user.cedula:
+    if not is_manager(current_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Solo Administradores y Supervisores pueden crear cuadrillas.",
+        )
+    if not is_admin(current_user) and data.supervisor_document.strip() != current_user.cedula.strip():
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Un supervisor solo puede crear cuadrillas asignadas a su propia cédula.",

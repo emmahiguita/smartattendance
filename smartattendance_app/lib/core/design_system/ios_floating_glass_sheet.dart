@@ -1,26 +1,23 @@
 // ============================================================================
 // ARCHIVO: ios_floating_glass_sheet.dart
-// QUÉ HACE: Presenta selectores y sábanas modales con superficie Liquid Glass
-//           profesional: BackdropFilter 24px + borde 0.8px + transición iOS.
-// CÓMO FUNCIONA: showGeneralDialog con curva easeOutCubic + ClipRRect +
-//                BackdropFilter rodea el Dialog para el efecto glass real.
-// POR QUÉ: Unifica estética iOS Liquid Glass en todos los modales < 120 líneas.
+// QUÉ HACE: Presenta vistas secundarias (Notificaciones, Detalle de Empleado,
+//           Selector de Sedes y Documentos Legales) a pantalla completa limpia
+//           y organizada con cabecera azul corporativa.
+// CÓMO FUNCIONA: Usa `showGeneralDialog` con `Scaffold` de pantalla completa
+//                (`maxWidth: 760` centrado en escritorio) y transición suave.
+// POR QUÉ: Cumple "si tiene pantallas flotantes que sean completas" (< 115 líneas).
 // ============================================================================
 
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 export 'ios_glass_menu.dart';
 
-/// QUÉ HACE: Despliega una hoja modal con superficie Liquid Glass real (blur 24px).
-/// CÓMO: BackdropFilter + BoxDecoration borde 0.8px blanco/15% opacidad.
-/// POR QUÉ: Estética iOS Apple sin alterar el contenido interno.
 Future<T?> showIosFloatingGlassSheet<T>({
   required BuildContext context,
   required Widget child,
   String? title,
   String? subtitle,
-  double maxHeightFactor = 0.78,
+  double maxHeightFactor = 1.0,
   bool showCloseButton = true,
 }) {
   final disableAnim = MediaQuery.disableAnimationsOf(context);
@@ -30,95 +27,69 @@ Future<T?> showIosFloatingGlassSheet<T>({
     context: context,
     barrierDismissible: true,
     barrierLabel: 'Cerrar',
-    barrierColor: Colors.black.withValues(alpha: 0.50),
+    barrierColor: Colors.black.withValues(alpha: 0.45),
     transitionDuration:
-        disableAnim ? Duration.zero : const Duration(milliseconds: 260),
+        disableAnim ? Duration.zero : const Duration(milliseconds: 220),
     pageBuilder: (ctx, _, __) {
-      final size = MediaQuery.sizeOf(ctx);
-      final theme = Theme.of(ctx);
-      final radius = BorderRadius.circular(20);
-
-      // QUÉ HACE: Superficie Liquid Glass real con BackdropFilter 24px.
-      // CÓMO: ClipRRect contiene el BackdropFilter, luego DecoratedBox
-      //       aplica el tint semitransparente y el borde ultra-fino.
-      return Dialog(
-        backgroundColor: Colors.transparent,
-        shadowColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-        shape: RoundedRectangleBorder(borderRadius: radius),
-        child: ClipRRect(
-          borderRadius: radius,
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                // Tint oscuro noche profundo en dark, blanco translúcido en light
-                color: isDark
-                    ? const Color(0xFF07101E).withValues(alpha: 0.80)
-                    : Colors.white.withValues(alpha: 0.82),
-                borderRadius: radius,
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: isDark ? 0.13 : 0.55),
-                  width: 0.8,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: isDark ? 0.45 : 0.10),
-                    blurRadius: 32,
-                    offset: const Offset(0, 8),
+      final isDesktop = MediaQuery.sizeOf(ctx).width >= 760;
+      return Scaffold(
+        backgroundColor: isDark ? const Color(0xFF060E1C) : Colors.white,
+        appBar: AppBar(
+          backgroundColor:
+              isDark ? const Color(0xFF041E42) : const Color(0xFF003882),
+          foregroundColor: Colors.white,
+          elevation: 0,
+          toolbarHeight: subtitle != null ? 58 : 50,
+          automaticallyImplyLeading: false,
+          titleSpacing: 16,
+          title: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (title != null)
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.25,
+                    color: Colors.white,
                   ),
-                ],
-              ),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: 640,
-                  maxHeight: (size.height -
-                          MediaQuery.viewInsetsOf(ctx).bottom) *
-                      maxHeightFactor,
                 ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (title != null) ...[
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 14, 8, 10),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(title,
-                                      style: theme.textTheme.titleLarge
-                                          ?.copyWith(fontWeight: FontWeight.w700)),
-                                  if (subtitle != null)
-                                    Text(subtitle,
-                                        style: theme.textTheme.bodyMedium),
-                                ],
-                              ),
-                            ),
-                            if (showCloseButton)
-                              IconButton(
-                                tooltip: 'Cerrar',
-                                onPressed: () {
-                                  HapticFeedback.selectionClick();
-                                  Navigator.pop(ctx);
-                                },
-                                icon: const Icon(Icons.close_rounded),
-                              ),
-                          ],
-                        ),
-                      ),
-                      Divider(
-                          height: 1,
-                          thickness: 0.6,
-                          color: Colors.white.withValues(alpha: 0.12)),
-                    ],
-                    Flexible(child: child),
-                  ],
+              if (subtitle != null)
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.white.withValues(alpha: 0.88),
+                  ),
                 ),
+            ],
+          ),
+          actions: [
+            if (showCloseButton)
+              IconButton(
+                tooltip: 'Cerrar',
+                onPressed: () {
+                  HapticFeedback.selectionClick();
+                  Navigator.pop(ctx);
+                },
+                icon: const Icon(Icons.close_rounded, color: Colors.white),
               ),
+          ],
+        ),
+        body: SafeArea(
+          top: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints:
+                  BoxConstraints(maxWidth: isDesktop ? 760 : double.infinity),
+              child: SizedBox.expand(child: child),
             ),
           ),
         ),
@@ -135,13 +106,10 @@ Future<T?> showIosFloatingGlassSheet<T>({
         opacity: curved,
         child: SlideTransition(
           position: Tween<Offset>(
-            begin: const Offset(0, 0.04),
+            begin: const Offset(0, 0.03),
             end: Offset.zero,
           ).animate(curved),
-          child: ScaleTransition(
-            scale: Tween<double>(begin: 0.95, end: 1.0).animate(curved),
-            child: dialogChild,
-          ),
+          child: dialogChild,
         ),
       );
     },

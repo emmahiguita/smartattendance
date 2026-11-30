@@ -1,12 +1,13 @@
 // ============================================================================
 // ARCHIVO: capture_gate.dart
-// QUÉ HACE: Aplica las reglas de seguridad y restricciones del Administrador:
+// QUÉ HACE: Aplica las 4 reglas de seguridad del Administrador al marcar:
 //           1. Autorización del operador sobre el colaborador (`visibleWorkers`).
-//           2. Validación de la ventana horaria permitida (`isTimeWithinMarkWindow`).
-//           3. Validación de la geocerca GPS real en la zona asignada.
-// CÓMO FUNCIONA: Consulta `workers` filtrando por `actor.visibleWorkers('w.id')`,
-//                verifica el horario asignado y la distancia Haversine al punto GPS.
-// POR QUÉ: Impide suplantación entre empleados y marcaciones fuera de regla (< 85 líneas).
+//           2. Anti-manipulación de reloj local frente al timestamp GPS satelital.
+//           3. Validación de la ventana horaria permitida (`isTimeWithinMarkWindow`).
+//           4. Validación de la geocerca GPS real en la zona asignada.
+// CÓMO FUNCIONA: Consulta `workers` filtrando por `actor.visibleWorkers`, valida
+//                desfase de reloj (máx. 10 min contra `gps.fixedAt`), horario y GPS.
+// POR QUÉ: Impide suplantación, alteración manual de hora y marcas fuera de zona (< 95 líneas).
 // ============================================================================
 
 import 'package:sqflite/sqflite.dart';
@@ -18,6 +19,7 @@ import '../domain/work_zone.dart';
 class CaptureGate {
   const CaptureGate(this.actor);
   final LocalActor actor;
+  static const Duration _maxClockDrift = Duration(minutes: 10);
 
   /// Datos del trabajador + su zona, exigiendo permiso de visibilidad del actor.
   Future<Map<String, Object?>> employee(DatabaseExecutor db, int workerId) async {
@@ -38,25 +40,34 @@ class CaptureGate {
     return rows.first;
   }
 
-  /// Verifica geocerca asignada Y ventana horaria permitida para marcar.
+  /// Verifica integridad de reloj, ventana horaria y geocerca GPS real.
   Future<Map<String, Object?>> check(
     DatabaseExecutor db,
     int workerId,
     AttendanceLocation gps,
   ) async {
     final row = await employee(db, workerId);
+    final nowUtc = DateTime.now().toUtc();
 
-    // 1. Verificación de ventana horaria configurada por el administrador
+    // 1. Verificación anti-manipulación de hora local contra timestamp satelital GPS
+    final drift = nowUtc.difference(gps.fixedAt.toUtc()).abs();
+    if (!actor.isStrictAdmin && drift > _maxClockDrift) {
+      throw const FormatException(
+          'La hora del dispositivo no coincide con la hora satelital GPS. '
+          'Activa fecha y hora automáticas en tu teléfono.');
+    }
+
+    // 2. Verificación de ventana horaria configurada por el administrador
     final scheduleJson = row['schedule_json'] as String?;
     final schedule = WorkSchedule.decode(scheduleJson);
     if (schedule != null &&
-        !schedule.isTimeWithinMarkWindow(ColombiaClock.wall(DateTime.now()))) {
+        !schedule.isTimeWithinMarkWindow(ColombiaClock.wall(nowUtc))) {
       throw FormatException(
           'Fuera del rango horario permitido para marcar (${schedule.markWindowFormatted}). '
           'Consulta con tu supervisor.');
     }
 
-    // 2. Verificación de Geocerca GPS real
+    // 3. Verificación de Geocerca GPS real
     final zoneId = row['zone_id'];
     if (zoneId == null) return row;
 

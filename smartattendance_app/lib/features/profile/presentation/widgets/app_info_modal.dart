@@ -1,15 +1,12 @@
 // ============================================================================
 // ARCHIVO: app_info_modal.dart
-// QUÉ HACE: Modal institucional oficial de BuenTiempo y su autoría técnica:
-//           - Nombre de la app: BuenTiempo v1.0.0 (Build 2026.1).
-//           - Año de creación: 2026.
-//           - Creador: Emmanuel Higuita (dev emm ai).
-//           - Perfil: Analista y Desarrollador de Software · Programador · QA.
-//           - Licencia: Software Propietario / Licencia Privada Comercial.
-//           - Canales táctiles directos: WhatsApp, Gmail y GitHub.
-// CÓMO FUNCIONA: Muestra hoja flotante Liquid Glass con tipografía sobria,
-//                eliminando datos personales innecesarios (sin C.C.) y enlaces reales.
-// POR QUÉ: Cumple la regla de arquitectura limpia, modular (< 220 líneas) y profesional.
+// QUÉ HACE: Modal institucional oficial de "Acerca de BuenTiempo" con versión,
+//           autoría técnica, licencia y canales de contacto directos.
+// CÓMO FUNCIONA: Usa `showIosFloatingGlassSheet` y lee `AppInfoMetadata` con
+//                tarjetas translúcidas iOS, filas adaptativas sin distorsión y
+//                botonera inferior accesible de 48dp.
+// POR QUÉ: Aplica Clean Architecture (Presentation), corrige distorsión de
+//          ancho fijo en texto ampliado y cumple < 199 líneas físicas.
 // ============================================================================
 
 import 'package:flutter/cupertino.dart';
@@ -19,54 +16,36 @@ import '../../../../core/config/app_config.dart';
 import '../../../../core/design_system/ios_floating_glass_sheet.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../domain/app_info_metadata.dart';
 import 'contact_tile.dart';
 
-// QUÉ HACE: Despliega la hoja modal flotante con la ficha técnica oficial.
-// CÓMO: Invoca `showIosFloatingGlassSheet` conteniendo `AppInfoModalContent`.
-// POR QUÉ: Presentación visual fluida y centrada sin alterar navegación de fondo.
+/// Despliega la hoja institucional "Acerca de BuenTiempo".
 Future<void> showAppInfoModal(BuildContext context) {
-  return showIosFloatingGlassSheet(
+  return showIosFloatingGlassSheet<void>(
     context: context,
     title: 'Información Institucional',
-    subtitle: 'BuenTiempo · Versión 2026',
+    subtitle: '${AppConfig.appName} · Versión ${AppInfoMetadata.creationYear}',
     child: const AppInfoModalContent(),
   );
 }
 
+/// Cuerpo scrollable de la ficha técnica institucional y canales de contacto.
 class AppInfoModalContent extends StatelessWidget {
   const AppInfoModalContent({super.key});
 
-  static const String creatorName = 'Emmanuel Higuita';
-  static const String creatorAlias = 'dev emm ai';
-  static const String creatorRole = 'Analista y Desarrollador de Software · Programador · QA';
-  static const String creationYear = '2026';
-  static const String licenseType = 'Software Propietario / Licencia Privada Comercial';
-
-  // QUÉ HACE: Copia la ficha técnica y de contacto profesional al portapapeles.
-  // CÓMO: Escribe en el portapapeles del SO y genera respuesta háptica.
-  // POR QUÉ: Facilita compartir datos formales de contacto y autoría.
+  /// Copia la ficha técnica al portapapeles y notifica con feedback háptico.
   void _copyTechnicalSheet(BuildContext context) {
-    const text = '''
-=== FICHA TÉCNICA OFICIAL ===
-Aplicación: ${AppConfig.appName} v${AppConfig.appVersion}
-Año de Creación: $creationYear
-Creador: $creatorName ($creatorAlias)
-Perfil: $creatorRole
-Licencia: $licenseType
-Derechos: © $creationYear $creatorName. Todos los derechos reservados.
-WhatsApp: +57 320 352 7283 (https://wa.me/573203527283)
-Correo: eememeai@gmail.com
-GitHub: https://github.com/emmahiguita
-''';
-    Clipboard.setData(const ClipboardData(text: text));
+    Clipboard.setData(ClipboardData(text: AppInfoMetadata.buildTechnicalSheet()));
     HapticFeedback.lightImpact();
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Ficha técnica copiada al portapapeles.'),
-        behavior: SnackBarBehavior.floating,
-        duration: Duration(seconds: 2),
-      ),
-    );
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text('Ficha técnica copiada al portapapeles.'),
+          behavior: SnackBarBehavior.floating,
+          duration: Duration(seconds: 2),
+        ),
+      );
   }
 
   Widget _sectionTitle(String title, BuildContext context) => Padding(
@@ -90,36 +69,35 @@ GitHub: https://github.com/emmahiguita
         color: isDark ? Colors.white.withValues(alpha: 0.04) : context.cSurface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: isDark ? Colors.white.withValues(alpha: 0.10) : context.cBorder,
-          width: 0.8,
+          color: isDark ? Colors.white.withValues(alpha: 0.09) : context.cBorder,
+          width: 0.7,
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: children,
-      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
     );
   }
 
-  Widget _infoRow(String label, String value, BuildContext context, {bool isHighlight = false}) {
+  /// Fila clave-valor adaptativa sin cortes en texto ampliado.
+  Widget _infoRow(String label, String value, BuildContext context, {bool highlight = false}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 90,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 84, maxWidth: 112),
             child: Text(
               label,
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: context.cTextSecondary),
             ),
           ),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
               value,
               style: TextStyle(
                 fontSize: 12,
-                fontWeight: isHighlight ? FontWeight.w700 : FontWeight.w600,
+                fontWeight: highlight ? FontWeight.w700 : FontWeight.w600,
                 color: context.cTextPrimary,
               ),
             ),
@@ -131,122 +109,79 @@ GitHub: https://github.com/emmahiguita
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.isDark;
-    final primary = isDark ? AppColors.primaryDark : AppColors.primary;
+    final primary = context.isDark ? AppColors.primaryDark : AppColors.primary;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final divider = Divider(height: 1, indent: 46, thickness: 0.5, color: context.cBorder);
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+      padding: EdgeInsets.fromLTRB(16, 10, 16, bottomInset + 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Bloque 1: Aplicación y Año
-          _glassCard(
-            context,
-            children: [
-              Row(
-                children: [
-                  Icon(CupertinoIcons.clock_fill, color: primary, size: 24),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${AppConfig.appName} v${AppConfig.appVersion}',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: context.cTextPrimary),
-                        ),
-                        Text(
-                          'Año de Creación: $creationYear · Local-First Core',
-                          style: TextStyle(fontSize: 11.5, color: context.cTextSecondary),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+          _glassCard(context, children: [
+            Row(children: [
+              Icon(CupertinoIcons.clock_fill, color: primary, size: 24),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${AppConfig.appName} v${AppConfig.appVersion}',
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: context.cTextPrimary)),
+                  Text('Año de Creación: ${AppInfoMetadata.creationYear} · Local-First Core',
+                      style: TextStyle(fontSize: 11.5, color: context.cTextSecondary)),
+                ]),
               ),
-            ],
-          ),
-
-          // Bloque 2: Autoría y Perfil Profesional
+            ]),
+          ]),
           _sectionTitle('AUTORÍA Y DESARROLLO', context),
-          _glassCard(
-            context,
-            children: [
-              _infoRow('Creador:', creatorName, context, isHighlight: true),
-              _infoRow('Firma:', creatorAlias, context),
-              _infoRow('Perfil:', creatorRole, context),
-            ],
-          ),
-
-          // Bloque 3: Propiedad Intelectual y Licenciamiento
+          _glassCard(context, children: [
+            _infoRow('Creador:', AppInfoMetadata.creatorName, context, highlight: true),
+            _infoRow('Firma:', AppInfoMetadata.creatorAlias, context),
+            _infoRow('Perfil:', AppInfoMetadata.creatorRole, context),
+          ]),
           _sectionTitle('PROPIEDAD Y LICENCIA', context),
-          _glassCard(
-            context,
-            children: [
-              _infoRow('Licencia:', licenseType, context),
-              _infoRow('Copyright:', '© $creationYear $creatorName ($creatorAlias)', context),
-              _infoRow('Modelo:', 'Local-First Inmutable · SQLite Seguro', context),
-            ],
-          ),
-
-          // Bloque 4: Canales de Contacto Directo Táctiles
+          _glassCard(context, children: [
+            _infoRow('Licencia:', AppInfoMetadata.licenseType, context),
+            _infoRow('Copyright:', '© ${AppInfoMetadata.creationYear} ${AppInfoMetadata.creatorName} (${AppInfoMetadata.creatorAlias})', context),
+            _infoRow('Modelo:', AppInfoMetadata.storageModel, context),
+          ]),
           _sectionTitle('CANALES DE CONTACTO OFICIALES', context),
-          _glassCard(
-            context,
-            children: const [
-              ContactTile(
-                icon: CupertinoIcons.chat_bubble_2_fill,
-                title: 'WhatsApp Oficial',
-                subtitle: '+57 320 352 7283',
-                url: 'https://wa.me/573203527283',
-              ),
-              Divider(height: 1, indent: 46),
-              ContactTile(
-                icon: CupertinoIcons.mail_solid,
-                title: 'Correo Electrónico (Gmail)',
-                subtitle: 'eememeai@gmail.com',
-                url: 'mailto:eememeai@gmail.com',
-              ),
-              Divider(height: 1, indent: 46),
-              ContactTile(
-                icon: CupertinoIcons.chevron_left_slash_chevron_right,
-                title: 'GitHub y Repositorio',
-                subtitle: 'github.com/emmahiguita',
-                url: 'https://github.com/emmahiguita',
-              ),
-            ],
-          ),
-
+          _glassCard(context, children: [
+            ContactTile(icon: CupertinoIcons.chat_bubble_2_fill, title: AppInfoMetadata.whatsapp.title, subtitle: AppInfoMetadata.whatsapp.subtitle, url: AppInfoMetadata.whatsapp.url),
+            divider,
+            ContactTile(icon: CupertinoIcons.mail_solid, title: AppInfoMetadata.email.title, subtitle: AppInfoMetadata.email.subtitle, url: AppInfoMetadata.email.url),
+            divider,
+            ContactTile(icon: CupertinoIcons.chevron_left_slash_chevron_right, title: AppInfoMetadata.github.title, subtitle: AppInfoMetadata.github.subtitle, url: AppInfoMetadata.github.url),
+          ]),
           const SizedBox(height: 18),
-
-          // Botonera de Acción
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _copyTechnicalSheet(context),
-                  icon: const Icon(CupertinoIcons.doc_on_clipboard, size: 15),
-                  label: const Text('Copiar Ficha', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
+          Row(children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => _copyTechnicalSheet(context),
+                icon: const Icon(CupertinoIcons.doc_on_clipboard, size: 15),
+                label: const Text('Copiar Ficha', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: FilledButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: primary,
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                  child: const Text('Cerrar', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: FilledButton(
+                onPressed: () => Navigator.of(context).pop(),
+                style: FilledButton.styleFrom(
+                  backgroundColor: context.isDark
+                      ? const Color(0xFF0A66C2)
+                      : AppColors.primary,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size.fromHeight(48),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
+                child: const Text('Cerrar', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
               ),
-            ],
-          ),
+            ),
+          ]),
         ],
       ),
     );

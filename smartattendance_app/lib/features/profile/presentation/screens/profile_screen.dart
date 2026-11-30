@@ -15,6 +15,7 @@ import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/confirm_logout.dart';
 import '../../../../core/utils/employee_avatar_service.dart';
+import '../../../attendance/presentation/widgets/home_navigation_bar.dart';
 import '../../../photo_attendance/presentation/local_providers.dart';
 import '../../../photo_attendance/presentation/worker_dialog.dart';
 import '../widgets/profile_widgets.dart';
@@ -38,10 +39,10 @@ class ProfileScreen extends ConsumerWidget {
     final initial =
         (user?.nombre ?? '').isEmpty ? '?' : user!.nombre[0].toUpperCase();
 
-    final bottomClearance = MediaQuery.paddingOf(context).bottom + 94;
+    final bottomClearance = HomeNavigationBar.dockClearance(context);
 
     return ColoredBox(
-      color: context.isDark ? Colors.black : context.cBackground,
+      color: context.cBackground,
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 880),

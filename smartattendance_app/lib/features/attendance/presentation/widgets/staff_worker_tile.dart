@@ -105,7 +105,7 @@ class StaffWorkerTile extends StatelessWidget {
                           status.label,
                           style: TextStyle(
                             color: status.color,
-                            fontSize: 10.5,
+                            fontSize: 11.5,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -115,8 +115,8 @@ class StaffWorkerTile extends StatelessWidget {
                         Text(
                           ColombiaClock.hour(worker.lastMarkAt!),
                           style: TextStyle(
-                            color: isDark ? const Color(0xFF8E8E93) : const Color(0xFF6C6C70),
-                            fontSize: 10.5,
+                            color: isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569),
+                            fontSize: 11.5,
                             fontFeatures: AppDesignTokens.tabularFigures,
                           ),
                         ),

@@ -21,39 +21,25 @@ class ErrorDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      title: Row(
-        children: [
-          const Icon(
-            Icons.error_outline,
-            color: EnterpriseColors.error,
-            size: 24,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              title,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-          ),
-        ],
+      icon: const Icon(
+        Icons.error_outline,
+        color: EnterpriseColors.error,
+        size: 28,
       ),
-      content: Text(
-        message,
-        style: Theme.of(context).textTheme.bodyMedium,
-      ),
+      title: Text(title),
+      content: Text(message),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: const Text('Cerrar'),
         ),
         if (isRetryable)
-          ElevatedButton.icon(
+          FilledButton.icon(
             onPressed: () {
               Navigator.pop(context);
               onRetry();
             },
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(Icons.refresh, size: 18),
             label: const Text('Reintentar'),
           ),
       ],
@@ -69,33 +55,37 @@ class ErrorSnackBar {
     VoidCallback? onRetry,
     Duration duration = const Duration(seconds: 4),
   }) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            const Icon(
-              Icons.error_outline,
-              color: Colors.white,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(message),
-            ),
-          ],
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              const Icon(
+                Icons.error_outline,
+                color: Colors.white,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  message,
+                  style: const TextStyle(color: Colors.white),
+                ),
+              ),
+            ],
+          ),
+          backgroundColor: EnterpriseColors.error,
+          duration: duration,
+          behavior: SnackBarBehavior.floating,
+          action: onRetry != null
+              ? SnackBarAction(
+                  label: 'Reintentar',
+                  textColor: Colors.white,
+                  onPressed: onRetry,
+                )
+              : null,
         ),
-        backgroundColor: EnterpriseColors.error,
-        duration: duration,
-        behavior: SnackBarBehavior.floating,
-        margin: const EdgeInsets.all(16),
-        action: onRetry != null
-            ? SnackBarAction(
-                label: 'Reintentar',
-                textColor: Colors.white,
-                onPressed: onRetry,
-              )
-            : null,
-      ),
-    );
+      );
   }
 }
 

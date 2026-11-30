@@ -47,7 +47,7 @@ class CrewMemberActionSheet {
         ],
         cancelButton: CupertinoActionSheetAction(
           onPressed: () => Navigator.pop(ctx),
-          child: const Text('Cancelar'),
+          child: const Text('Cancelar', style: TextStyle(fontSize: 15.5)),
         ),
       ),
     );
@@ -92,7 +92,7 @@ class CrewMemberActionSheet {
         ],
         cancelButton: CupertinoActionSheetAction(
           onPressed: () => Navigator.pop(ctx),
-          child: const Text('Cancelar'),
+          child: const Text('Cancelar', style: TextStyle(fontSize: 15.5)),
         ),
       ),
     );
@@ -127,7 +127,10 @@ class CrewMemberActionSheet {
               WorkerDialog.open(context)
                   .then((_) => ref.invalidate(localWorkersProvider));
             },
-            child: const Text('Registrar nuevo colaborador / operario', style: TextStyle(fontWeight: FontWeight.w700)),
+            child: const Text(
+              'Registrar nuevo colaborador',
+              style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+            ),
           ),
           for (final w in available)
             CupertinoActionSheetAction(
@@ -147,7 +150,7 @@ class CrewMemberActionSheet {
         ],
         cancelButton: CupertinoActionSheetAction(
           onPressed: () => Navigator.pop(ctx),
-          child: const Text('Cancelar'),
+          child: const Text('Cancelar', style: TextStyle(fontSize: 15.5)),
         ),
       ),
     );

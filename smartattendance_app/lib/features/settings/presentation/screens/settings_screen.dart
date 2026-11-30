@@ -1,10 +1,13 @@
 // ============================================================================
 // ARCHIVO: settings_screen.dart
-// QUÉ HACE: Pantalla de Configuración profesional estilo Apple iOS nativo
-//           (CupertinoIcons, Inset Grouped cards, controles adaptativos).
-// CÓMO FUNCIONA: Squircles con glifos blancos, switches y segmented controls
-//                iOS, consulta `localActorProvider` para panel admin.
-// POR QUÉ: Elimina estilo vibecoder y cumple < 190 líneas con arquitectura sólida.
+// QUÉ HACE: Pantalla de Configuración depurada estilo iOS Liquid Glass +
+//           Material Expressive (Apariencia, Notificaciones, Servidor Admin,
+//           Permisos, Almacenamiento e Información Legal).
+// PARA QUÉ SIRVE: Centraliza únicamente ajustes reales sin duplicar "Cerrar sesión"
+//                 (ya presente en Perfil) ni repetir estados en subtítulos.
+// CÓMO FUNCIONA: Centra el contenido en `maxWidth: 720`, aplica despeje inferior
+//                limpio de `Scaffold` sin dock y delega tarjetas a submódulos.
+// POR QUÉ: Diseño simple, profesional, accesible y < 199 líneas físicas.
 // ============================================================================
 
 import 'dart:io';
@@ -18,26 +21,25 @@ import '../../../../core/localstore/secure_storage_provider.dart';
 import '../../../../core/notifications/journey_reminders.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/theme_controller.dart';
-import '../../../../core/utils/confirm_logout.dart';
 import '../../../../shared/widgets/app_appbar.dart';
 import '../../../photo_attendance/presentation/local_providers.dart';
-import '../../../profile/presentation/widgets/app_info_modal.dart';
-import 'settings_legal_sheets.dart';
+import 'settings_legal_info_card.dart';
 import 'settings_permissions_card.dart';
 import 'settings_server_section.dart';
 import 'settings_widgets.dart';
 
-/// Módulo Configuración — estilo iOS Human Interface Guidelines.
+/// Pantalla principal de Configuración depurada y modular.
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
+
   @override
   ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
-  final String _appVersion = AppConfig.appVersion;
   bool _clearingCache = false;
 
+  /// Persiste la preferencia de recordatorios de jornada en almacenamiento seguro.
   Future<void> _toggleNotifications(bool value) async {
     await ref
         .read(secureStorageProvider)
@@ -45,8 +47,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     ref.invalidate(notificationsEnabledProvider);
   }
 
+  /// Limpia archivos temporales locales sin bloquear la interfaz ni fallar en Web.
   Future<void> _clearCache() async {
-    if (kIsWeb) return;
+    if (kIsWeb || _clearingCache) return;
     setState(() => _clearingCache = true);
     try {
       final dir = await getTemporaryDirectory();
@@ -59,16 +62,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     } catch (_) {}
     if (!mounted) return;
     setState(() => _clearingCache = false);
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(
         content: Text('Caché temporal liberado correctamente'),
-        backgroundColor: Color(0xFF34C759)));
+        backgroundColor: Color(0xFF34C759),
+        behavior: SnackBarBehavior.floating,
+      ));
   }
 
-  Widget get _disclosureChevron => Icon(
-        CupertinoIcons.chevron_forward,
-        size: 15,
-        color:
-            context.isDark ? const Color(0xFF545458) : const Color(0xFFC7C7CC),
+  Widget _themeLabel(String label) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            maxLines: 1,
+            softWrap: false,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          ),
+        ),
       );
 
   @override
@@ -77,6 +90,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final notificationsEnabled =
         ref.watch(notificationsEnabledProvider).valueOrNull ?? true;
     final isAdmin = ref.watch(localActorProvider).isStrictAdmin;
+    final bottomPadding = MediaQuery.paddingOf(context).bottom + 24.0;
 
     return Scaffold(
       backgroundColor: context.cBackground,
@@ -84,118 +98,93 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         title: 'Configuración',
         centerTitle: true,
         leadingWidget: IconButton(
-          icon: Icon(CupertinoIcons.chevron_back,
-              size: 22, color: context.cPrimary),
+          tooltip: 'Volver',
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          icon: Icon(CupertinoIcons.chevron_back, size: 22, color: context.cPrimary),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        children: [
-          const SettingsSectionTitle('Apariencia'),
-          SettingsGroupCard(children: [
-            const SettingItemRow(
-              icon: CupertinoIcons.moon_fill,
-              accentColor: Color(0xFF5856D6),
-              title: 'Tema',
-              subtitle: 'Automático, claro u oscuro',
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: ListView(
+            physics: const BouncingScrollPhysics(
+              parent: AlwaysScrollableScrollPhysics(),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 2, 16, 12),
-              child: SizedBox(
-                width: double.infinity,
-                child: CupertinoSlidingSegmentedControl<ThemeMode>(
-                  groupValue: themeMode,
-                  children: const {
-                    ThemeMode.system: Padding(padding: EdgeInsets.symmetric(vertical: 6), child: Text('Auto', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500))),
-                    ThemeMode.light: Padding(padding: EdgeInsets.symmetric(vertical: 6), child: Text('Claro', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500))),
-                    ThemeMode.dark: Padding(padding: EdgeInsets.symmetric(vertical: 6), child: Text('Oscuro', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500))),
-                  },
-                  onValueChanged: (val) {
-                    if (val != null) ref.read(themeControllerProvider.notifier).setMode(val);
-                  },
-                ),
+            padding: EdgeInsets.fromLTRB(16, 10, 16, bottomPadding),
+            children: [
+              const SettingsSectionTitle('Apariencia'),
+              SettingsGroupCard(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: CupertinoSlidingSegmentedControl<ThemeMode>(
+                        groupValue: themeMode,
+                        padding: const EdgeInsets.all(2),
+                        children: {
+                          ThemeMode.system: _themeLabel('Auto'),
+                          ThemeMode.light: _themeLabel('Claro'),
+                          ThemeMode.dark: _themeLabel('Oscuro'),
+                        },
+                        onValueChanged: (val) {
+                          if (val != null) {
+                            ref.read(themeControllerProvider.notifier).setMode(val);
+                          }
+                        },
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ]),
-          const SizedBox(height: 18),
-          const SettingsSectionTitle('Notificaciones'),
-          SettingsGroupCard(children: [
-            SettingItemRow(
-              icon: CupertinoIcons.bell_fill,
-              accentColor: const Color(0xFFFF9500),
-              title: 'Recordatorios de jornada',
-              subtitle: notificationsEnabled
-                  ? 'Alertas activas para marcas de jornada'
-                  : 'Notificaciones desactivadas',
-              trailing: CupertinoSwitch(
-                value: notificationsEnabled,
-                activeTrackColor: const Color(0xFF34C759),
-                onChanged: _toggleNotifications,
+              const SizedBox(height: 8),
+              const SettingsSectionTitle('Notificaciones'),
+              SettingsGroupCard(
+                children: [
+                  SettingItemRow(
+                    icon: CupertinoIcons.bell_fill,
+                    accentColor: const Color(0xFFFF9500),
+                    title: 'Recordatorios de jornada',
+                    subtitle: 'Alertas de entrada y salida',
+                    trailing: CupertinoSwitch(
+                      value: notificationsEnabled,
+                      activeTrackColor: const Color(0xFF34C759),
+                      onChanged: _toggleNotifications,
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ]),
-          if (isAdmin) ...[
-            const SizedBox(height: 18),
-            const SettingsSectionTitle('Servidor (Solo Administrador)'),
-            const SettingsGroupCard(children: [SettingsServerUrlRow()]),
-          ],
-          const SizedBox(height: 18),
-          const SettingsSectionTitle('Permisos'),
-          const SettingsPermissionsCard(),
-          const SizedBox(height: 18),
-          const SettingsSectionTitle('Información y Legal'),
-          SettingsGroupCard(children: [
-            SettingItemRow(
-              icon: CupertinoIcons.info_circle_fill,
-              accentColor: const Color(0xFF007AFF),
-              title: 'Acerca de ${AppConfig.appName}',
-              subtitle: 'Versión v$_appVersion · dev emm ai · Autoría y Canales',
-              trailing: _disclosureChevron,
-              onTap: () => showAppInfoModal(context),
-            ),
-            const SettingsGroupDivider(),
-            SettingItemRow(
-              icon: CupertinoIcons.doc_text_fill,
-              accentColor: const Color(0xFF5856D6),
-              title: 'Términos de Servicio',
-              subtitle: 'Licencia propietaria comercial y condiciones de uso',
-              trailing: _disclosureChevron,
-              onTap: () => showLegalTermsModal(context),
-            ),
-            const SettingsGroupDivider(),
-            SettingItemRow(
-              icon: CupertinoIcons.shield_lefthalf_fill,
-              accentColor: const Color(0xFF34C759),
-              title: 'Política de Privacidad y Habeas Data',
-              subtitle: 'Protección de datos personales, biometría y GPS',
-              trailing: _disclosureChevron,
-              onTap: () => showPrivacyPolicyModal(context),
-            ),
-            const SettingsGroupDivider(),
-            SettingItemRow(
-              icon: CupertinoIcons.trash_fill,
-              accentColor: const Color(0xFFFF9500),
-              title: 'Limpiar caché local',
-              subtitle: 'Elimina archivos temporales de la aplicación',
-              trailing: _disclosureChevron,
-              onTap: _clearingCache ? null : _clearCache,
-            ),
-          ]),
-          const SizedBox(height: 18),
-          const SettingsSectionTitle('Sesión'),
-          SettingsGroupCard(children: [
-            SettingItemRow(
-              icon: CupertinoIcons.square_arrow_right,
-              accentColor: const Color(0xFFFF3B30),
-              title: 'Cerrar sesión',
-              subtitle: 'Sal de la cuenta en este dispositivo',
-              trailing: _disclosureChevron,
-              onTap: () => confirmLogout(context, ref),
-            ),
-          ]),
-          const SizedBox(height: 32),
-        ],
+              if (isAdmin) ...[
+                const SizedBox(height: 8),
+                const SettingsSectionTitle('Servidor (Administrador)'),
+                const SettingsGroupCard(children: [SettingsServerUrlRow()]),
+              ],
+              const SizedBox(height: 8),
+              const SettingsSectionTitle('Permisos'),
+              const SettingsPermissionsCard(),
+              const SizedBox(height: 8),
+              const SettingsSectionTitle('Almacenamiento'),
+              SettingsGroupCard(
+                children: [
+                  SettingItemRow(
+                    icon: CupertinoIcons.trash_fill,
+                    accentColor: const Color(0xFFFF9500),
+                    title: 'Limpiar caché temporal',
+                    subtitle: 'Libera archivos temporales locales',
+                    trailing: _clearingCache
+                        ? const CupertinoActivityIndicator()
+                        : const SettingsChevron(),
+                    onTap: _clearingCache ? null : _clearCache,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              const SettingsSectionTitle('Información y Legal'),
+              const SettingsLegalInfoCard(appVersion: AppConfig.appVersion),
+            ],
+          ),
+        ),
       ),
     );
   }

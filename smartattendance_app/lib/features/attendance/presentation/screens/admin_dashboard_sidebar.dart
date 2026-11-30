@@ -8,12 +8,11 @@
 // ============================================================================
 
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../shared/widgets/control_ai_logo.dart';
+import '../../../../shared/widgets/buen_tiempo_logo.dart';
 
 // QUÉ HACE: Widget del sidebar para navegación lateral en modo escritorio.
 // CÓMO: Recibe el ítem seleccionado y callbacks para navegar o cerrar sesión.
@@ -45,15 +44,14 @@ class AdminDashboardSidebar extends StatelessWidget {
         children: [
           const SizedBox(height: 32),
 
-          // Logo corporativo CONTROL AI animado al entrar.
+          // Logo corporativo BuenTiempo.
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 24),
-            child: ControlAiLogo(
+            child: BuenTiempoLogo(
               size: 32,
-              textColor: Colors.white,
               showSubtitle: true,
             ),
-          ).animate().fadeIn(duration: 400.ms).slideX(begin: -0.2, end: 0),
+          ),
 
           const SizedBox(height: 40),
 
@@ -161,9 +159,6 @@ class _NavItem extends StatelessWidget {
           ),
         ),
       ),
-    )
-        .animate()
-        .fadeIn(delay: Duration(milliseconds: delay), duration: 300.ms)
-        .slideX(begin: -0.1, end: 0);
+    );
   }
 }

@@ -9,6 +9,7 @@
 // POR QUÉ: Deja espacio para los separadores y el mapa miniatura (< 145 líneas).
 // ============================================================================
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -36,10 +37,10 @@ class ServiciudadHeroCard extends StatelessWidget {
       ..sort((a, b) => a.hora.compareTo(b.hora));
 
     const actions = [
-      ('entrada', 'Inicio', Icons.login_rounded),
-      ('salida_almuerzo', 'Salida a\nalmuerzo', Icons.restaurant_rounded),
-      ('regreso_almuerzo', 'Regreso de\nalmuerzo', Icons.free_breakfast_outlined),
-      ('salida', 'Salida', Icons.logout_rounded),
+      ('entrada', 'Inicio', CupertinoIcons.arrow_right_circle),
+      ('salida_almuerzo', 'Salida a\nalmuerzo', CupertinoIcons.pause_circle),
+      ('regreso_almuerzo', 'Regreso de\nalmuerzo', CupertinoIcons.play_circle),
+      ('salida', 'Salida', CupertinoIcons.arrow_left_circle),
     ];
 
     return Row(
@@ -90,7 +91,7 @@ class ServiciudadHeroCard extends StatelessWidget {
             .showSnackBar(SnackBar(content: Text(message)));
       },
       child: Container(
-        height: 96,
+        constraints: const BoxConstraints(minHeight: 96),
         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 8),
         decoration: BoxDecoration(
           color: isDark ? const Color(0xFF141E30) : const Color(0xFFF2F4FA),
@@ -106,9 +107,11 @@ class ServiciudadHeroCard extends StatelessWidget {
           ],
         ),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Icon(action.$3, size: 23, color: iconColor),
+            const SizedBox(height: 5),
             Text(
               action.$2,
               textAlign: TextAlign.center,
@@ -116,23 +119,24 @@ class ServiciudadHeroCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 11.8,
-                height: 1.06,
+                height: 1.08,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.2,
                 color: isDark ? Colors.white : const Color(0xFF0F172A),
               ),
             ),
+            const SizedBox(height: 5),
             Text(
               subtitle,
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 10.0,
-                height: 1.06,
-                fontWeight: FontWeight.w500,
+                fontSize: 11.0,
+                height: 1.08,
+                fontWeight: FontWeight.w600,
                 color: isDark
-                    ? const Color(0xFFCBD5E1)
+                    ? const Color(0xFFE2E8F0)
                     : const Color(0xFF334155),
               ),
             ),

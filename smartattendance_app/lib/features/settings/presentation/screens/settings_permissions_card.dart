@@ -1,21 +1,22 @@
 // ============================================================================
 // ARCHIVO: settings_permissions_card.dart
-// QUÉ HACE: Tarjeta iOS Inset Grouped para auditoría y solicitud de permisos
-//           reales del SO (Cámara, GPS geocerca y servicio de localización).
-// CÓMO FUNCIONA: Consulta Geolocator y MobileScanner para verificar disponibilidad
-//                de hardware sin simulaciones, mostrando badges dinámicos.
-// POR QUÉ: Descompone SettingsScreen (< 200 líneas) bajo Clean Architecture
-//          respetando la regla de modularización estricta.
+// QUÉ HACE: Tarjeta iOS Liquid Glass para auditoría y solicitud de permisos
+//           reales del SO (Cámara biométrica y Ubicación GPS/geocerca).
+// PARA QUÉ SIRVE: Consolida los permisos de hardware en dos filas claras sin
+//                 duplicar controles de localización ni botones pequeños.
+// CÓMO FUNCIONA: Consulta `LocationService` y `MobileScannerController`,
+//                mostrando el estado real y abriendo ajustes del SO si falta.
+// POR QUÉ: Elimina redundancia entre GPS y servicio de ubicación (< 199 lín.).
 // ============================================================================
 
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../../../core/location/location_service.dart';
+import '../../../../core/theme/app_colors.dart';
 import 'settings_widgets.dart';
 
-/// Tarjeta Inset Grouped con diagnósticos de hardware en tiempo real.
+/// Tarjeta consolidada de permisos reales de Cámara y Ubicación GPS.
 class SettingsPermissionsCard extends StatefulWidget {
   const SettingsPermissionsCard({super.key});
 
@@ -36,6 +37,7 @@ class _SettingsPermissionsCardState extends State<SettingsPermissionsCard> {
     _refreshPermissions();
   }
 
+  /// Consulta permisos y estado del sensor GPS en el sistema operativo.
   Future<void> _refreshPermissions() async {
     final status = await _location.checkStatus();
     if (!mounted) return;
@@ -45,21 +47,29 @@ class _SettingsPermissionsCardState extends State<SettingsPermissionsCard> {
     });
   }
 
+  /// Verifica el acceso real a la cámara garantizando `dispose()` en `finally`.
   Future<void> _checkCamera() async {
     if (_checkingCamera) return;
     setState(() => _checkingCamera = true);
     bool cam = false;
+    MobileScannerController? ctrl;
     try {
-      final ctrl = MobileScannerController();
+      ctrl = MobileScannerController();
       await ctrl.start();
       cam = true;
       await ctrl.stop();
-      await ctrl.dispose();
-    } catch (_) {}
+    } catch (_) {
+      // Permiso denegado o cámara ocupada por el sistema.
+    } finally {
+      try {
+        await ctrl?.dispose();
+      } catch (_) {}
+    }
     if (mounted) setState(() => (_cameraOk = cam, _checkingCamera = false));
   }
 
-  Future<void> _requestLocationPermission() async {
+  /// Solicita permiso de ubicación o abre ajustes del SO si está bloqueado/apagado.
+  Future<void> _handleLocationTap() async {
     try {
       var p = await Geolocator.checkPermission();
       if (p == LocationPermission.denied) {
@@ -67,27 +77,41 @@ class _SettingsPermissionsCardState extends State<SettingsPermissionsCard> {
       }
       if (p == LocationPermission.deniedForever) {
         await Geolocator.openAppSettings();
+      } else if (!_locationService) {
+        await Geolocator.openLocationSettings();
       }
       await _refreshPermissions();
     } catch (_) {}
   }
 
-  Widget _statusChip(bool ok) => Text(ok ? 'Concedido' : 'Requerido',
-      style: TextStyle(
-          fontSize: 12, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.onSurface));
+  Widget _statusPill(bool ok, String okLabel, String warnLabel) => Text(
+        ok ? okLabel : warnLabel,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: ok ? AppColors.systemGreen : AppColors.systemOrange,
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
+    final gpsReady = _locationOk && _locationService;
+    final gpsSubtitle = !_locationOk
+        ? 'Permiso requerido para geocerca'
+        : (_locationService
+            ? 'Permiso y sensor GPS activos'
+            : 'Sensor GPS apagado — toca para activar');
+
     return SettingsGroupCard(
       children: [
         SettingItemRow(
           icon: CupertinoIcons.camera_fill,
           accentColor: const Color(0xFF007AFF),
           title: 'Cámara',
-          subtitle:
-              _cameraOk ? 'Disponible para captura biométrica' : 'Toca para verificar el acceso a la cámara',
+          subtitle: _cameraOk ? 'Lista para captura biométrica' : 'Toca para verificar acceso',
           trailing: _checkingCamera
-              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-              : _statusChip(_cameraOk),
+              ? const CupertinoActivityIndicator()
+              : _statusPill(_cameraOk, 'Concedido', 'Verificar'),
           onTap: _checkCamera,
         ),
         const SettingsGroupDivider(),
@@ -95,33 +119,9 @@ class _SettingsPermissionsCardState extends State<SettingsPermissionsCard> {
           icon: CupertinoIcons.location_fill,
           accentColor: const Color(0xFF34C759),
           title: 'Ubicación GPS',
-          subtitle: _locationOk ? 'Permiso concedido' : 'Sin permiso — requerido para geocerca',
-          trailing: _statusChip(_locationOk),
-          onTap: _requestLocationPermission,
-        ),
-        const SettingsGroupDivider(),
-        SettingItemRow(
-          icon: CupertinoIcons.compass_fill,
-          accentColor: const Color(0xFF30B0C7),
-          title: 'Servicio de ubicación',
-          subtitle: _locationService ? 'Activado en el sistema' : 'Desactivado en el sistema',
-          trailing: CupertinoButton(
-            padding: EdgeInsets.zero,
-            onPressed: Geolocator.openLocationSettings,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('Ajustes',
-                    style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurface,
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w500)),
-                const SizedBox(width: 2),
-                Icon(CupertinoIcons.chevron_forward,
-                    size: 14, color: Theme.of(context).colorScheme.onSurface),
-              ],
-            ),
-          ),
+          subtitle: gpsSubtitle,
+          trailing: _statusPill(gpsReady, 'Activo', _locationOk ? 'Sensor off' : 'Requerido'),
+          onTap: _handleLocationTap,
         ),
       ],
     );

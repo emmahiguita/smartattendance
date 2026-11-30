@@ -150,7 +150,7 @@ class ExportPreviewViewModel extends StateNotifier<ExportPreviewState> {
 
       // Abre el selector nativo de Android (Google Sheets, Excel, Drive, WhatsApp)
       try {
-        await SharePlus.instance.share(ShareParams(files: [XFile(path)], text: 'Consolidado de Asistencia SmartAttendance'));
+        await SharePlus.instance.share(ShareParams(files: [XFile(path)], text: 'Consolidado de Asistencia BuenTiempo'));
       } catch (_) {
         try {
           await launchUrl(Uri.file(path), mode: LaunchMode.externalApplication);

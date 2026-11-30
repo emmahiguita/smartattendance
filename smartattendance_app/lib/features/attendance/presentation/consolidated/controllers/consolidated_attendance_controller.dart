@@ -286,7 +286,7 @@ class ConsolidatedAttendanceController
         await SharePlus.instance.share(
           ShareParams(
             files: [XFile(path)],
-            text: 'Consolidado de Asistencias SmartAttendance',
+            text: 'Consolidado de Asistencias BuenTiempo',
           ),
         );
       } catch (_) {

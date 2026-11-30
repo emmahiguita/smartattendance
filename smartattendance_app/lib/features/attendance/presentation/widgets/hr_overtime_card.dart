@@ -77,6 +77,7 @@ class HrOvertimeCard extends StatelessWidget {
             Wrap(
               alignment: WrapAlignment.end,
               spacing: 10,
+              runSpacing: 6,
               children: [
                 TextButton(
                   style: TextButton.styleFrom(

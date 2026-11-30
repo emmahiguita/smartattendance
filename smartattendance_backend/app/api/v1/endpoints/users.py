@@ -3,7 +3,6 @@
 Users endpoints â€” list and manage employees.
 SRP: router delegates all logic to repository.
 """
-import os
 import uuid
 from pathlib import Path
 
@@ -182,13 +181,21 @@ def sync_profile(
                 detalles.append({"client_id": cid, "status": "error_empty"})
                 continue
 
+            if "correo" in safe and safe["correo"]:
+                existing = repo.get_by_correo(str(safe["correo"]))
+                if existing is not None and existing.id != current_user.id:
+                    errores += 1
+                    detalles.append({"client_id": cid, "status": "error_conflict",
+                                     "mensaje": "El correo ya está en uso por otro empleado."})
+                    continue
+
             repo.update(current_user, safe)
             procesados += 1
             detalles.append({"client_id": cid, "status": "creado"})
-        except Exception as e:
+        except Exception:
             errores += 1
             detalles.append({"client_id": cid, "status": "error",
-                             "mensaje": str(e)})
+                             "mensaje": "No se pudo aplicar el cambio de perfil."})
 
     return ProfileBatchSyncResponse(
         procesados=procesados, errores=errores, detalles=detalles,

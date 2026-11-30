@@ -75,7 +75,7 @@ class WorkerAccountWriter {
         await txn.insert('workers', {'name': cleanName, 'document': doc, 'job': job,
           'crew_id': crewId, 'schedule_json': schedule?.encode(),
           'authorization_reference': authorizationReference ?? 'Alta administrativa',
-          'authorization_policy': 'Política General SmartAttendance',
+          'authorization_policy': 'Política General BuenTiempo',
           'authorization_at': DateTime.now().toUtc().toIso8601String()});
         if (site != null) {
           final zoneId = await txn.insert('work_zones', site.toMap());

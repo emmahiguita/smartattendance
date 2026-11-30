@@ -1,11 +1,10 @@
 // ============================================================================
 // ARCHIVO: explorable_map_dialog.dart
-// QUÉ HACE: Modal de mapa interactivo multi-plano 3D/35°/2D a pantalla completa
-//           con edificios 3D, Satélite Híbrido, Relieve, Nocturno y tráfico.
-// CÓMO FUNCIONA: Reutiliza `Map3DNavigationView` (MapLibre 3D + OpenFreeMap gratis)
-//                con transición modal nativa iOS (`FadeTransition` + `ScaleTransition`)
-//                sin `OverlayEntry` huérfanos, calculando distancia real a la sede.
-// POR QUÉ: Garantiza experiencia multi-plano 100% estable al ampliar (< 180 líneas).
+// QUÉ HACE: Visor cartográfico 3D/35°/2D a pantalla completa real (borde a
+//           borde) con Calles, Satélite, Relieve, Nocturno y Tráfico en vivo.
+// CÓMO FUNCIONA: Renderiza `Map3DNavigationView` cubriendo 100% la pantalla
+//                con controles HUD protegidos por `SafeArea`.
+// POR QUÉ: Convierte la vista ampliada del mapa en pantalla completa (< 170 líneas).
 // ============================================================================
 
 import 'package:flutter/cupertino.dart';
@@ -51,7 +50,7 @@ class ExplorableMapDialog extends StatefulWidget {
       barrierDismissible: true,
       barrierLabel: 'Cerrar mapa',
       barrierColor: Colors.black.withValues(alpha: 0.78),
-      transitionDuration: const Duration(milliseconds: 240),
+      transitionDuration: const Duration(milliseconds: 220),
       pageBuilder: (ctx, _, __) => ExplorableMapDialog(
         latitude: latitude,
         longitude: longitude,
@@ -68,13 +67,7 @@ class ExplorableMapDialog extends StatefulWidget {
           curve: Curves.easeOutCubic,
           reverseCurve: Curves.easeInCubic,
         );
-        return FadeTransition(
-          opacity: curved,
-          child: ScaleTransition(
-            scale: Tween<double>(begin: 0.95, end: 1.0).animate(curved),
-            child: child,
-          ),
-        );
+        return FadeTransition(opacity: curved, child: child);
       },
     );
   }
@@ -121,76 +114,60 @@ class _ExplorableMapDialogState extends State<ExplorableMapDialog> {
       radiusM,
     );
 
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Material(
-          color: Colors.transparent,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(24),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.22),
-                  width: 0.9,
-                ),
-              ),
-              child: Stack(
+    return Scaffold(
+      backgroundColor: context.isDark ? const Color(0xFF060E1C) : Colors.white,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          Map3DNavigationView(
+            userPoint: userPoint,
+            zonePoint: zonePoint,
+            zones: [activeZone],
+            activeZone: activeZone,
+            hasFix: true,
+            isInsideZone: isInside,
+            followUser: true,
+            heading: 0,
+            isDark: context.isDark,
+            cartoStyle: _style,
+            cameraPitch: _cameraPitch,
+            trafficEnabled: _trafficEnabled,
+            weatherRadarEnabled: false,
+            bridge: _bridge3D,
+          ),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Map3DNavigationView(
-                    userPoint: userPoint,
-                    zonePoint: zonePoint,
-                    zones: [activeZone],
-                    activeZone: activeZone,
+                  MapTopHudBar(
+                    latitude: widget.latitude,
+                    longitude: widget.longitude,
                     hasFix: true,
-                    isInsideZone: isInside,
-                    followUser: true,
-                    heading: 0,
-                    isDark: context.isDark,
-                    cartoStyle: _style,
-                    cameraPitch: _cameraPitch,
+                    selectedStyle: _style,
+                    pitchLabel: _pitchLabel,
+                    is3DActive: _cameraPitch > 0,
+                    onTogglePitch: _cyclePitch,
                     trafficEnabled: _trafficEnabled,
-                    weatherRadarEnabled: false,
-                    bridge: _bridge3D,
+                    onToggleTraffic: () =>
+                        setState(() => _trafficEnabled = !_trafficEnabled),
+                    onCycleStyle: () => setState(() => _style = _style.next),
                   ),
-                  Positioned(
-                    top: 14,
-                    left: 14,
-                    right: 14,
-                    child: MapTopHudBar(
-                      latitude: widget.latitude,
-                      longitude: widget.longitude,
-                      hasFix: true,
-                      selectedStyle: _style,
-                      pitchLabel: _pitchLabel,
-                      is3DActive: _cameraPitch > 0,
-                      onTogglePitch: _cyclePitch,
-                      trafficEnabled: _trafficEnabled,
-                      onToggleTraffic: () =>
-                          setState(() => _trafficEnabled = !_trafficEnabled),
-                      onCycleStyle: () => setState(() => _style = _style.next),
-                    ),
-                  ),
-                  Positioned(
-                    bottom: 14,
-                    left: 14,
-                    right: 14,
-                    child: MapBottomHudBar(
-                      expandLabel: 'Cerrar mapa',
-                      expandIcon: CupertinoIcons.fullscreen_exit,
-                      onExpand: () => Navigator.of(context).pop(),
-                      onZoomOut: () => _bridge3D.zoomOut?.call(),
-                      onZoomIn: () => _bridge3D.zoomIn?.call(),
-                      onRecenter: () => _bridge3D.flyTo
-                          ?.call(userPoint, zoom: 17.2, pitch: _cameraPitch),
-                    ),
+                  MapBottomHudBar(
+                    expandLabel: 'Cerrar mapa',
+                    expandIcon: CupertinoIcons.fullscreen_exit,
+                    onExpand: () => Navigator.of(context).pop(),
+                    onZoomOut: () => _bridge3D.zoomOut?.call(),
+                    onZoomIn: () => _bridge3D.zoomIn?.call(),
+                    onRecenter: () => _bridge3D.flyTo
+                        ?.call(userPoint, zoom: 17.2, pitch: _cameraPitch),
                   ),
                 ],
               ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }

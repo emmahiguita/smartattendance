@@ -1,4 +1,14 @@
-// lib/core/config/app_config.dart
+// ============================================================================
+// ARCHIVO: app_config.dart
+// QUÉ HACE: Centraliza constantes de la app, claves de almacenamiento y la
+//           resolución segura de la URL base del backend en tiempo de ejecución.
+// CÓMO FUNCIONA: Resuelve `baseUrl` desde un override personalizado validado o
+//                desde `EnvironmentConfig.baseUrl`, exigiendo HTTPS en release.
+// POR QUÉ: Evita que una URL malformada o HTTP inseguro en producción exponga
+//          tokens JWT o rompa la construcción de URLs de evidencia fotográfica.
+// ============================================================================
+import 'package:flutter/foundation.dart' show kReleaseMode;
+
 import 'environment_config.dart';
 
 /// Application-wide configuration constants.
@@ -13,7 +23,6 @@ class AppConfig {
   static const String appYear = '2026';
   static const String companyName = 'BuenTiempo';
 
-
   static const String keyNotificationsEnabled = 'key_notifications_enabled';
 
   // ── API ──────────────────────────────────────────────────────
@@ -23,9 +32,20 @@ class AppConfig {
   static String get baseUrl =>
       _customUrl.isNotEmpty ? _customUrl : EnvironmentConfig.baseUrl;
 
-  /// Permite que ServerConfigNotifier inyecte la URL personalizada.
+  // QUÉ HACE: Aplica una URL personalizada validada para el backend.
+  // CÓMO: Permite cadena vacía para volver al default; si no está vacía valida
+  //       esquema, host absoluto y exige HTTPS en compilaciones release.
+  // POR QUÉ: Previene downgrade a HTTP en producción e inyección de URLs inválidas.
   static void setCustomUrl(String url) {
-    _customUrl = url;
+    final clean = url.trim();
+    if (clean.isEmpty) {
+      _customUrl = '';
+      return;
+    }
+    _customUrl = EnvironmentConfig.validateBaseUrl(
+      clean,
+      requireHttps: kReleaseMode && EnvironmentConfig.enforcedHttps,
+    );
   }
 
   static Duration get connectTimeout => EnvironmentConfig.connectTimeout;
@@ -45,9 +65,16 @@ class AppConfig {
   static const String keySavedPassword = 'saved_password';
   static const String keyCustomServerUrl = 'custom_server_url';
 
+  // QUÉ HACE: Construye la URL absoluta de una foto de asistencia.
+  // CÓMO: Remueve `/api/v1` solo si la ruta ya inicia con `/api/v1` o raíz.
+  // POR QUÉ: Soporta rutas protegidas `/api/v1/attendance/photo/{uuid}`.
   static String fullPhotoUrl(String? relativePath) {
     if (relativePath == null || relativePath.isEmpty) return '';
-    final base = baseUrl.replaceAll('/api/v1', '');
+    if (relativePath.startsWith('http://') ||
+        relativePath.startsWith('https://')) {
+      return relativePath;
+    }
+    final base = baseUrl.replaceFirst(RegExp(r'/api/v1/?$'), '');
     return '$base$relativePath';
   }
 }

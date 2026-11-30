@@ -1,133 +1,67 @@
 // ============================================================================
 // ARCHIVO: settings_legal_sheets.dart
-// QUÉ HACE: Modales legales oficiales de BuenTiempo:
-//           - Términos de Servicio y Licencia Propietaria.
-//           - Política de Privacidad, Protección de Datos y Habeas Data (Ley 1581).
-// CÓMO FUNCIONA: Despliega hojas flotantes Liquid Glass con tipografía editorial
-//                organizada, cláusulas legales reales y navegación fluida.
-// POR QUÉ: Reemplaza textos improvisados o simulados por marcos legales reales
-//          y profesionales sin sobrecargar la pantalla principal (< 220 líneas).
+// QUÉ HACE: Presenta los modales legales oficiales de BuenTiempo (Términos de
+//           Servicio y Política de Privacidad) en hojas Liquid Glass limpias.
+// CÓMO FUNCIONA: Reutiliza un único `LegalDocumentSheet` alimentado por
+//                `SettingsLegalContent`, con `Expanded` para scroll sin cortes
+//                y botón inferior anclado respetando `SafeArea`.
+// POR QUÉ: Elimina duplicación (DRY), corrige altura/distorsión en pantallas
+//          grandes o pequeñas y cumple estrictamente < 199 líneas físicas.
 // ============================================================================
 
 import 'package:flutter/material.dart';
-import '../../../../core/config/app_config.dart';
 import '../../../../core/design_system/ios_floating_glass_sheet.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../domain/settings_legal_content.dart';
 
-Widget _legalParagraph(BuildContext context, {required String number, required String title, required String body}) {
-  return Padding(
-    padding: const EdgeInsets.only(bottom: 14),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Container(
-              width: 20,
-              height: 20,
-              decoration: BoxDecoration(
-                color: (context.isDark ? AppColors.primaryDark : AppColors.primary).withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                number,
-                style: TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w700,
-                  color: context.isDark ? AppColors.primaryDark : AppColors.primary,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                title,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: context.cTextPrimary,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 4),
-        Padding(
-          padding: const EdgeInsets.only(left: 28),
-          child: Text(
-            body,
-            style: TextStyle(
-              fontSize: 12,
-              height: 1.45,
-              color: context.cTextSecondary,
-            ),
-          ),
-        ),
-      ],
-    ),
+/// Abre el modal oficial de Términos de Servicio y Licencia Propietaria.
+void showLegalTermsModal(BuildContext context) =>
+    _showLegalDocument(context, SettingsLegalContent.termsOfService());
+
+/// Abre el modal oficial de Política de Privacidad y Habeas Data (Ley 1581).
+void showPrivacyPolicyModal(BuildContext context) =>
+    _showLegalDocument(context, SettingsLegalContent.privacyPolicy());
+
+/// Despliega cualquier `LegalDocumentSpec` dentro de `showIosFloatingGlassSheet`.
+void _showLegalDocument(BuildContext context, LegalDocumentSpec spec) {
+  showIosFloatingGlassSheet<void>(
+    context: context,
+    title: spec.title,
+    subtitle: spec.subtitle,
+    child: LegalDocumentSheet(spec: spec),
   );
 }
 
-// QUÉ HACE: Muestra los Términos de Servicio y Licencia Propietaria Comercial.
-// CÓMO: Invoca `showIosFloatingGlassSheet` con cláusulas de uso institucional.
-// POR QUÉ: Otorga respaldo legal real y formal a la organización y al creador.
-void showLegalTermsModal(BuildContext context) {
-  final isDark = context.isDark;
-  final primary = isDark ? AppColors.primaryDark : AppColors.primary;
+/// Hoja de lectura legal reutilizable con tarjetas translúcidas y cierre fijo.
+class LegalDocumentSheet extends StatelessWidget {
+  const LegalDocumentSheet({super.key, required this.spec});
 
-  showIosFloatingGlassSheet<void>(
-    context: context,
-    title: 'Términos de Servicio',
-    subtitle: '${AppConfig.appName} v${AppConfig.appVersion} · Licencia Privada',
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+  final LegalDocumentSpec spec;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = context.isDark;
+    final primary = isDark ? AppColors.primaryDark : AppColors.primary;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, 12, 16, bottomInset + 16),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Flexible(
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _legalParagraph(
-                    context,
-                    number: '1',
-                    title: 'Titularidad y Propiedad Intelectual',
-                    body: '${AppConfig.appName} es un software de propiedad exclusiva de Emmanuel Higuita (dev emm ai), '
-                        'protegido bajo leyes de derechos de autor y propiedad intelectual. '
-                        'Queda prohibida su descompilación, ingeniería inversa, copia o distribución no autorizada.',
-                  ),
-                  _legalParagraph(
-                    context,
-                    number: '2',
-                    title: 'Licencia de Uso Institucional',
-                    body: 'Se concede a la organización licenciataria una licencia de uso corporativo en ${AppConfig.companyName} para el '
-                        'control de jornada laboral, geocercas satelitales y gestión operativa de cuadrillas.',
-                  ),
-                  _legalParagraph(
-                    context,
-                    number: '3',
-                    title: 'Uso Personal e Intransferible',
-                    body: 'Cada colaborador es responsable de la veracidad y custodia de su credencial biométrica. '
-                        'La marcación de asistencia debe ser realizada de forma presencial y personal en los puntos asignados.',
-                  ),
-                  _legalParagraph(
-                    context,
-                    number: '4',
-                    title: 'Arquitectura Local-First y Disponibilidad',
-                    body: 'El sistema almacena registros de manera inmutable en base de datos local cifrada (SQLite Seguro). '
-                        'La operación continuará sin interrupciones aun ante desconexión de red.',
-                  ),
-                  _legalParagraph(
-                    context,
-                    number: '5',
-                    title: 'Jurisdicción y Vigencia',
-                    body: 'Los presentes términos se rigen bajo las leyes de la República de Colombia. Año 2026.',
-                  ),
-                ],
+          // `Expanded` garantiza scroll fluido y ancla el botón al borde inferior.
+          Expanded(
+            child: ListView.separated(
+              physics: const BouncingScrollPhysics(
+                parent: AlwaysScrollableScrollPhysics(),
+              ),
+              itemCount: spec.clauses.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 10),
+              itemBuilder: (ctx, i) => _LegalClauseCard(
+                clause: spec.clauses[i],
+                primary: primary,
+                isDark: isDark,
               ),
             ),
           ),
@@ -135,86 +69,100 @@ void showLegalTermsModal(BuildContext context) {
           FilledButton(
             onPressed: () => Navigator.pop(context),
             style: FilledButton.styleFrom(
-              backgroundColor: primary,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              padding: const EdgeInsets.symmetric(vertical: 12),
+              backgroundColor: isDark ? const Color(0xFF0A66C2) : primary,
+              foregroundColor: Colors.white,
+              minimumSize: const Size.fromHeight(48),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
             ),
-            child: const Text('Entendido y Aceptar', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+            child: Text(
+              spec.actionLabel,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+            ),
           ),
         ],
       ),
-    ),
-  );
+    );
+  }
 }
 
-// QUÉ HACE: Despliega la Política de Privacidad y Tratamiento de Datos (Ley 1581).
-// CÓMO: Estructura la política de Habeas Data con enfoque estricto en biometría y GPS.
-// POR QUÉ: Cumplimiento regulatorio estricto con garantías de privacidad del colaborador.
-void showPrivacyPolicyModal(BuildContext context) {
-  final isDark = context.isDark;
-  final primary = isDark ? AppColors.primaryDark : AppColors.primary;
+/// Tarjeta editorial Liquid Glass para una cláusula legal numerada.
+class _LegalClauseCard extends StatelessWidget {
+  const _LegalClauseCard({
+    required this.clause,
+    required this.primary,
+    required this.isDark,
+  });
 
-  showIosFloatingGlassSheet<void>(
-    context: context,
-    title: 'Política de Privacidad',
-    subtitle: 'Protección de Datos Personales · Ley 1581 de 2012',
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+  final LegalClause clause;
+  final Color primary;
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: isDark ? Colors.white.withValues(alpha: 0.04) : context.cSurface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: isDark ? Colors.white.withValues(alpha: 0.09) : context.cBorder,
+          width: 0.7,
+        ),
+      ),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Flexible(
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _legalParagraph(
-                    context,
-                    number: '1',
-                    title: 'Responsable del Tratamiento',
-                    body: 'La plataforma ${AppConfig.appName} y la organización autorizada tratan los datos del personal en cumplimiento de la Ley 1581 de 2012 y normas de Habeas Data.',
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 22,
+                height: 22,
+                decoration: BoxDecoration(
+                  color: primary.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(7),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  clause.number,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: primary,
                   ),
-                  _legalParagraph(
-                    context,
-                    number: '2',
-                    title: 'Finalidad Exclusiva Laboral',
-                    body: 'La información de documento, nombre, foto biométrica y coordenadas se recopila estrictamente para el registro de asistencia, liquidación de jornada y horas extras.',
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  clause.title,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: context.cTextPrimary,
                   ),
-                  _legalParagraph(
-                    context,
-                    number: '3',
-                    title: 'Privacidad de Biometría Facial',
-                    body: 'La fotografía de marcación se procesa localmente en el dispositivo para verificar liveness e identidad. No se comercializa, comparte ni transfiere a bases de datos comerciales de terceros.',
-                  ),
-                  _legalParagraph(
-                    context,
-                    number: '4',
-                    title: 'Geolocalización Just-in-Time (Cero Rastreo Pasivo)',
-                    body: 'El sensor GPS se consulta únicamente durante la fracción de segundo que toma validar la marcación en la geocerca. BuenTiempo no realiza rastreo en segundo plano ni invasión a la intimidad.',
-                  ),
-                  _legalParagraph(
-                    context,
-                    number: '5',
-                    title: 'Canales de Atención y Derechos ARCO',
-                    body: 'Para consultar, actualizar o solicitar rectificación de datos, el titular puede contactar a: eememeai@gmail.com o a través del canal oficial de WhatsApp +57 320 352 7283.',
-                  ),
-                ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Padding(
+            padding: const EdgeInsets.only(left: 32),
+            child: Text(
+              clause.body,
+              style: TextStyle(
+                fontSize: 12.5,
+                height: 1.48,
+                color: context.cTextSecondary,
               ),
             ),
           ),
-          const SizedBox(height: 14),
-          FilledButton(
-            onPressed: () => Navigator.pop(context),
-            style: FilledButton.styleFrom(
-              backgroundColor: primary,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              padding: const EdgeInsets.symmetric(vertical: 12),
-            ),
-            child: const Text('Cerrar Política', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-          ),
         ],
       ),
-    ),
-  );
+    );
+  }
 }

@@ -94,7 +94,7 @@ class SmartAttendanceApp extends ConsumerWidget {
           effectiveDark ? Brightness.light : Brightness.dark,
       statusBarBrightness: effectiveDark ? Brightness.dark : Brightness.light,
       systemNavigationBarColor:
-          effectiveDark ? const Color(0xFF000000) : const Color(0xFFFFFFFF),
+          effectiveDark ? const Color(0xFF07101E) : const Color(0xFFF7F9FC),
       systemNavigationBarIconBrightness:
           effectiveDark ? Brightness.light : Brightness.dark,
     ));

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/auth/session_controller.dart';
-import '../../../../shared/widgets/control_ai_logo.dart';
+import '../../../../shared/widgets/buen_tiempo_logo.dart';
 
 /// Arranque sin temporizador artificial. El router escucha el resultado de
 /// restaurar el perfil y navega al inicio o a configurar el encargado local.
@@ -22,5 +22,5 @@ class _LocalStartScreenState extends ConsumerState<LocalStartScreen> {
 
   @override
   Widget build(BuildContext context) => const Scaffold(
-      body: Center(child: ControlAiLogo(size: 48, isHorizontal: false)));
+      body: Center(child: BuenTiempoLogo(size: 48, isHorizontal: false)));
 }

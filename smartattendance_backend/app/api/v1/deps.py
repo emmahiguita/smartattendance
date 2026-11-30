@@ -18,11 +18,29 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login", auto_error=T
 # Roles with full access to admin endpoints.
 # "Desarrollador" NO es admin — es un cargo técnico real (Developer).
 ADMIN_ROLES = frozenset({"administrador", "admin"})
+SUPERVISOR_ROLES = frozenset({"supervisor", "encargado", "encargada"})
 
 
 def is_admin(user: User) -> bool:
     """True when the user holds an admin role (cargo)."""
-    return user.cargo.strip().lower() in ADMIN_ROLES
+    c = user.cargo.strip().lower()
+    return c in ADMIN_ROLES or c.startswith("administrador ")
+
+
+def is_supervisor(user: User) -> bool:
+    """True when the user holds a field supervisor / crew leader role."""
+    c = user.cargo.strip().lower()
+    return (
+        c in SUPERVISOR_ROLES
+        or c.startswith("supervisor ")
+        or c.startswith("encargado ")
+        or c.startswith("encargada ")
+    )
+
+
+def is_manager(user: User) -> bool:
+    """True when the user is either an Administrator or a Supervisor."""
+    return is_admin(user) or is_supervisor(user)
 
 
 def get_current_user(

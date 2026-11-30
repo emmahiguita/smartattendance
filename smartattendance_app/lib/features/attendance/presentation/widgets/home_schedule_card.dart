@@ -65,6 +65,7 @@ class HomeScheduleCard extends StatelessWidget {
                         color: primaryTxt,
                       ),
                     ),
+                    const SizedBox(width: 8),
                     Flexible(
                       child: Text(
                         value == null
