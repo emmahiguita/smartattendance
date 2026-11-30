@@ -35,6 +35,7 @@ class LoginFormCard extends StatelessWidget {
     required this.onRememberChanged,
     required this.isLoading,
     required this.onSubmit,
+    this.onForgotAdminPassword,
   });
 
   final GlobalKey<FormState> formKey;
@@ -48,6 +49,7 @@ class LoginFormCard extends StatelessWidget {
   final ValueChanged<bool?> onRememberChanged;
   final bool isLoading;
   final VoidCallback onSubmit;
+  final VoidCallback? onForgotAdminPassword;
 
   @override
   Widget build(BuildContext context) {
@@ -153,7 +155,21 @@ class LoginFormCard extends StatelessWidget {
                 isLoading: isLoading,
                 onPressed: onSubmit,
               ),
-              const SizedBox(height: 12),
+              if (isAdminMode && onForgotAdminPassword != null) ...[
+                const SizedBox(height: 6),
+                TextButton(
+                  onPressed: isLoading ? null : onForgotAdminPassword,
+                  child: Text(
+                    '¿Olvidaste tu clave de Administrador?',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: primaryColor,
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 8),
               Text(
                 'Afiliaciones y accesos gestionados por Administración RRHH',
                 textAlign: TextAlign.center,

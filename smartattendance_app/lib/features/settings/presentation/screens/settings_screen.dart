@@ -23,6 +23,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/theme_controller.dart';
 import '../../../../shared/widgets/app_appbar.dart';
 import '../../../photo_attendance/presentation/local_providers.dart';
+import 'settings_admin_security_section.dart';
 import 'settings_legal_info_card.dart';
 import 'settings_permissions_card.dart';
 import 'settings_server_section.dart';
@@ -156,6 +157,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ],
               ),
               if (isAdmin) ...[
+                const SizedBox(height: 8),
+                const SettingsSectionTitle('Seguridad del Administrador'),
+                const SettingsAdminSecuritySection(),
                 const SizedBox(height: 8),
                 const SettingsSectionTitle('Servidor (Administrador)'),
                 const SettingsGroupCard(children: [SettingsServerUrlRow()]),

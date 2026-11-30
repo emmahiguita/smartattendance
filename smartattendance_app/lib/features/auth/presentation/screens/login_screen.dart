@@ -21,6 +21,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../shared/widgets/app_buttons.dart';
 import '../viewmodels/login_viewmodel.dart';
+import '../widgets/admin_password_modals.dart';
 import '../widgets/login_form_card.dart';
 import '../widgets/login_glass_backdrop.dart';
 import '../widgets/login_header_logo.dart';
@@ -75,6 +76,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     ref
         .read(loginViewModelProvider.notifier)
         .login(_cedulaController.text, password: pwd.isEmpty ? null : pwd);
+  }
+
+  /// Abre la pantalla de recuperación offline con Clave de Reinicio Maestra.
+  Future<void> _openAdminRecovery() async {
+    final reset = await AdminPasswordRecoveryModal.show(
+      context,
+      initialCedula: _cedulaController.text.trim(),
+    );
+    if (reset == true && mounted) {
+      _passwordController.clear();
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(
+          content: Text('Contraseña restablecida. Ya puedes iniciar sesión.'),
+          backgroundColor: AppColors.systemGreen,
+          behavior: SnackBarBehavior.floating,
+        ));
+    }
   }
 
   /// Persiste sesión en `SessionController` y navega a la pantalla principal.
@@ -143,6 +162,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 setState(() => _rememberSession = v ?? true),
                             isLoading: loginState is LoginLoading,
                             onSubmit: _submit,
+                            onForgotAdminPassword: _openAdminRecovery,
                           ),
                           const SizedBox(height: 14),
                           AppButtons.googleAuth(
