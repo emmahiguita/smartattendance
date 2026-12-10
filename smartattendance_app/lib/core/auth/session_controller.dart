@@ -62,13 +62,17 @@ class SessionController extends StateNotifier<SessionState> {
     final generation = _tokens.generation;
     try {
       final token = await _storage.read(key: AppConfig.keyAccessToken).timeout(const Duration(seconds: 3));
+      if (token == null || token.trim().isEmpty) {
+        await _safeClear();
+        return;
+      }
       final refreshToken = await _storage.read(key: AppConfig.keyRefreshToken).timeout(const Duration(seconds: 3));
       final serverUrl = await _storage.read(key: AppConfig.keySessionServer).timeout(const Duration(seconds: 3));
       final user = await _readUserFromStorage().timeout(const Duration(seconds: 3));
       if (!mounted || _tokens.generation != generation || state is! SessionUnknown) return;
       // QUÉ HACE: Un perfil residual no autentica por sí solo. CÓMO: exige
       // credencial persistida para respetar la opción de no recordar sesión.
-      if (user == null || token == null || token.trim().isEmpty ||
+      if (user == null ||
           (!TokenStore.isLocalToken(token) && (serverUrl == null || serverUrl.isEmpty))) {
         await _safeClear();
         return;
@@ -90,9 +94,9 @@ class SessionController extends StateNotifier<SessionState> {
   }
 
   /// Autentica al usuario; si `remember` es false no deja PII ni tokens en disco.
-  Future<void> authenticate(UserEntity user, {bool remember = true}) {
+  Future<void> authenticate(UserEntity user, {bool remember = true}) async {
     final generation = _tokens.generation;
-    return _tokens.serialize(() async {
+    await _tokens.serialize(() async {
       if (_tokens.generation != generation) return;
       if (remember) {
         await Future.wait([
@@ -100,25 +104,19 @@ class SessionController extends StateNotifier<SessionState> {
           _storage.write(key: AppConfig.keyUserCedula, value: user.cedula),
           _storage.write(key: AppConfig.keyUserName, value: user.fullName),
           _storage.write(key: AppConfig.keyUserRole, value: user.cargo),
-          _storage.write(
-            key: AppConfig.keyUserJson,
-            value: jsonEncode({
-              'id': user.id,
-              'nombre': user.nombre,
-              'apellido': user.apellido,
-              'cedula': user.cedula,
-              'correo': user.correo,
-              'cargo': user.cargo,
-              'foto_url': user.fotoUrl,
-              'is_admin': user.isAdmin,
-            }),
-          ),
+          _storage.write(key: AppConfig.keyUserJson, value: jsonEncode({
+            'id': user.id, 'nombre': user.nombre, 'apellido': user.apellido,
+            'cedula': user.cedula, 'correo': user.correo, 'cargo': user.cargo,
+            'foto_url': user.fotoUrl, 'is_admin': user.isAdmin,
+          })),
         ]);
       } else {
         await _deletePersistedSession();
       }
-      if (mounted && _tokens.generation == generation) _set(SessionAuthenticated(user));
     });
+    if (mounted && _tokens.generation == generation) {
+      _set(SessionAuthenticated(user));
+    }
   }
 
   void setEphemeralTokens({required String accessToken, String? refreshToken}) {

@@ -4,28 +4,13 @@ import '../../core/theme/buen_tiempo_colors.dart';
 import 'buen_tiempo_emblem_painter.dart';
 
 /// ============================================================================
-/// COMPONENTE: BuenTiempoLogo (Identidad Visual Oficial)
-/// ============================================================================
-/// QUÉ HACE:
-/// Despliega el logotipo oficial corporativo "BuenTiempo", combinando el imagotipo
-/// vectorial de alta precisión con la tipografía bicolor (Buen en Azul, Tiempo en Verde).
-///
-/// CÓMO FUNCIONA:
-/// 1. Aísla el dibujo en un [RepaintBoundary] para evitar que el renderizado
-///    se repita cuando los widgets padre se re-dibujen, eliminando lags de CPU/GPU.
-/// 2. Soporta 4 variantes de visualización:
-///    - `horizontal`: Emblema a la izquierda + texto a la derecha (Barras de navegación).
-///    - `vertical`: Emblema arriba + texto centrado (Splash y pantallas de inicio de sesión).
-///    - `iconOnly`: Solo el isotipo vectorial.
-///    - `iosSquircle`: Ícono de aplicación con fondo crema y bordes redondeados estilo Apple.
-///
-/// POR QUÉ:
-/// Centraliza la identidad de la marca. Cualquier cambio de tamaño o estilo se
-/// propaga instantáneamente y de forma reactiva sin duplicar código en pantallas.
-///
-/// PRINCIPIOS SOLID:
-/// - S (Single Responsibility): Responsabilidad única de renderizar el logo BuenTiempo.
-/// - O (Open/Closed): Configurable vía parámetros de tamaño y orientación sin alterar su núcleo.
+/// ARCHIVO: buen_tiempo_logo.dart
+/// QUÉ HACE: Despliega el logotipo oficial corporativo "BuenTiempo" (emblema
+///           vectorial + tipografía bicolor) en 4 variantes adaptativas.
+/// PARA QUÉ SIRVE: Centraliza la identidad de marca en barras, splash y login.
+/// CÓMO FUNCIONA: Aísla el `CustomPaint` en `RepaintBoundary` para 120 FPS y
+///                adapta colores/squircle según brillo del tema activo.
+/// POR QUÉ: Cumple SRP, OCP y límite estricto < 199 líneas físicas.
 /// ============================================================================
 class BuenTiempoLogo extends StatelessWidget {
   final double size;
@@ -69,7 +54,6 @@ class BuenTiempoLogo extends StatelessWidget {
       ),
     );
 
-    // Si se solicita estilo ícono de iOS (Squircle 3D con volumen y doble sombra)
     final emblemWrapped = iosSquircle
         ? Container(
             width: size * 1.35,
@@ -78,33 +62,23 @@ class BuenTiempoLogo extends StatelessWidget {
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [
-                  Color(0xFFFFFFFF),
-                  BuenTiempoColors.popCream,
-                  Color(0xFFEDE8DF),
-                ],
+                colors: [Color(0xFFFFFFFF), BuenTiempoColors.popCream, Color(0xFFEDE8DF)],
                 stops: [0.0, 0.55, 1.0],
               ),
               borderRadius: BorderRadius.circular(size * 0.36),
               border: Border.all(
-                color: isDark
-                    ? Colors.white.withValues(alpha: 0.30)
-                    : Colors.white.withValues(alpha: 0.95),
+                color: isDark ? Colors.white.withValues(alpha: 0.30) : Colors.white.withValues(alpha: 0.95),
                 width: 0.9,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: isDark
-                      ? Colors.black.withValues(alpha: 0.55)
-                      : const Color(0xFF0F172A).withValues(alpha: 0.16),
+                  color: isDark ? Colors.black.withValues(alpha: 0.55) : const Color(0xFF0F172A).withValues(alpha: 0.16),
                   blurRadius: size * 0.42,
                   spreadRadius: -0.5,
                   offset: Offset(0, size * 0.15),
                 ),
                 BoxShadow(
-                  color: isDark
-                      ? Colors.black.withValues(alpha: 0.35)
-                      : const Color(0xFF0F172A).withValues(alpha: 0.08),
+                  color: isDark ? Colors.black.withValues(alpha: 0.35) : const Color(0xFF0F172A).withValues(alpha: 0.08),
                   blurRadius: size * 0.14,
                   offset: Offset(0, size * 0.05),
                 ),
@@ -164,7 +138,7 @@ class BuenTiempoLogo extends StatelessWidget {
         ? Padding(
             padding: const EdgeInsets.only(top: 1.5),
             child: Text(
-              subtitleText ?? 'CONTROL DE ASISTENCIA Y JORNADAS',
+              subtitleText ?? 'CONTROL DE ASISTENCIA',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(

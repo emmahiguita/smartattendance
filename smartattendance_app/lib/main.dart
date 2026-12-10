@@ -11,6 +11,7 @@
 // POR QUÉ: Garantiza ejecución multiplataforma 100% real (< 115 líneas).
 // ============================================================================
 
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -36,17 +37,17 @@ Future<void> main() async {
     } catch (_) {}
   }
 
-  await initializeDateFormatting('es', null);
-  await EmployeeAvatarService.ensureInitialized();
-
+  // No bloquear el primer frame con I/O de avatares u orientación.
+  unawaited(EmployeeAvatarService.ensureInitialized());
   if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
-    await SystemChrome.setPreferredOrientations([
+    unawaited(SystemChrome.setPreferredOrientations([
       DeviceOrientation.portraitUp,
       DeviceOrientation.portraitDown,
       DeviceOrientation.landscapeLeft,
       DeviceOrientation.landscapeRight,
-    ]);
+    ]));
   }
+  await initializeDateFormatting('es', null);
 
   runApp(
     const ProviderScope(child: SmartAttendanceApp()),

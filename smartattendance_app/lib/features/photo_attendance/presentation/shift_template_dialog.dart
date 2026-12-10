@@ -54,10 +54,7 @@ class _ShiftTemplateDialogState extends ConsumerState<ShiftTemplateDialog> {
   }
 
   @override
-  void dispose() {
-    _nameController.dispose();
-    super.dispose();
-  }
+  void dispose() { _nameController.dispose(); super.dispose(); }
 
   int _toMin(TimeOfDay t) => t.hour * 60 + t.minute;
 

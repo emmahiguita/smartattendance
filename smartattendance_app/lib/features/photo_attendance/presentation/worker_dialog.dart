@@ -12,7 +12,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/design_system/aqua_gloss_button.dart';
-import '../../../../core/design_system/ios_floating_glass_sheet.dart';
 import '../../../../core/location/traccar_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -23,6 +22,7 @@ import '../domain/worker_site.dart';
 import 'crew_dialog.dart';
 import 'local_providers.dart';
 import 'worker_dialog_fields.dart';
+import 'worker_dialog_pickers.dart';
 
 part 'worker_dialog_actions.dart';
 

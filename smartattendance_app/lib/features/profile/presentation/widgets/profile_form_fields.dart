@@ -2,10 +2,10 @@
 // ARCHIVO: profile_form_fields.dart
 // QUÉ HACE: Campos del formulario de edición de perfil estilo Apple iOS
 //           con divisores finos de 0.5px, alto contraste y cero overflows.
-// CÓMO FUNCIONA: Renderiza filas compactas con icono en contenedor neutro,
-//                etiqueta clara y TextFormField sin bordes pesados.
-// POR QUÉ: Reemplaza cajas Material con divisores iOS y corrige el overflow
-//          del botón Guardar Cambios (< 195 líneas).
+// PARA QUÉ SIRVE: Renderiza los campos editables de identidad y contacto.
+// CÓMO FUNCIONA: Filas compactas con icono neutro, etiqueta y `TextFormField`,
+//                delegando la botonera final a `ProfileFormActionsRow`.
+// POR QUÉ: Cumple SRP y límite estricto < 199 líneas físicas.
 // ============================================================================
 
 import 'package:flutter/cupertino.dart';
@@ -13,19 +13,16 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/validators/input_validators.dart';
 import '../../../../shared/widgets/professional_date_picker.dart';
+import 'profile_form_actions_row.dart';
 
+/// Formulario de edición de perfil estilo Apple iOS.
 class ProfileFormFields extends StatelessWidget {
   final GlobalKey<FormState> formKey;
-  final TextEditingController nombreCtrl;
-  final TextEditingController apellidoCtrl;
-  final TextEditingController correoCtrl;
-  final TextEditingController telefonoCtrl;
-  final TextEditingController direccionCtrl;
+  final TextEditingController nombreCtrl, apellidoCtrl, correoCtrl, telefonoCtrl, direccionCtrl;
   final DateTime? fechaNacimiento;
   final ValueChanged<DateTime?> onFechaChanged;
   final bool saving;
-  final VoidCallback onSave;
-  final VoidCallback onFieldChanged;
+  final VoidCallback onSave, onFieldChanged;
 
   const ProfileFormFields({
     super.key,
@@ -42,9 +39,6 @@ class ProfileFormFields extends StatelessWidget {
     required this.onFieldChanged,
   });
 
-  // QUÉ HACE: Construye una fila de formulario estilo iOS con divisor de 0.5px.
-  // CÓMO: Combina contenedor de icono 28x28, etiqueta y TextFormField limpio.
-  // POR QUÉ: Garantiza legibilidad total en modo oscuro (#000000) y compacto.
   Widget _iosFieldRow(
     BuildContext context, {
     required IconData icon,
@@ -68,9 +62,7 @@ class ProfileFormFields extends StatelessWidget {
                 width: 28,
                 height: 28,
                 decoration: BoxDecoration(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.07)
-                      : Colors.black.withValues(alpha: 0.04),
+                  color: isDark ? Colors.white.withValues(alpha: 0.07) : Colors.black.withValues(alpha: 0.04),
                   borderRadius: BorderRadius.circular(7),
                 ),
                 child: Icon(icon, size: 15, color: context.cTextPrimary),
@@ -81,31 +73,17 @@ class ProfileFormFields extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      label,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                        color: context.cTextSecondary,
-                      ),
-                    ),
+                    Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: context.cTextSecondary)),
                     const SizedBox(height: 1),
                     TextFormField(
                       controller: controller,
                       keyboardType: keyboardType,
                       onChanged: onChanged,
                       validator: validator,
-                      style: TextStyle(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w500,
-                        color: context.cTextPrimary,
-                      ),
+                      style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500, color: context.cTextPrimary),
                       decoration: InputDecoration(
                         hintText: hint,
-                        hintStyle: TextStyle(
-                          fontSize: 14,
-                          color: context.cTextSecondary.withValues(alpha: 0.55),
-                        ),
+                        hintStyle: TextStyle(fontSize: 14, color: context.cTextSecondary.withValues(alpha: 0.55)),
                         isDense: true,
                         filled: false,
                         contentPadding: const EdgeInsets.symmetric(vertical: 2),
@@ -128,8 +106,6 @@ class ProfileFormFields extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.isDark;
-
     return Form(
       key: formKey,
       child: Column(
@@ -143,9 +119,7 @@ class ProfileFormFields extends StatelessWidget {
             hint: 'Ingresa tu nombre',
             controller: nombreCtrl,
             onChanged: (_) => onFieldChanged(),
-            validator: (v) => (v == null || v.trim().isEmpty)
-                ? 'El nombre es obligatorio'
-                : null,
+            validator: (v) => (v == null || v.trim().isEmpty) ? 'El nombre es obligatorio' : null,
           ),
           _iosFieldRow(
             context,
@@ -153,9 +127,7 @@ class ProfileFormFields extends StatelessWidget {
             label: 'Apellido',
             hint: 'Ingresa tu apellido',
             controller: apellidoCtrl,
-            validator: (v) => (v == null || v.trim().isEmpty)
-                ? 'El apellido es obligatorio'
-                : null,
+            validator: (v) => (v == null || v.trim().isEmpty) ? 'El apellido es obligatorio' : null,
           ),
           _iosFieldRow(
             context,
@@ -164,7 +136,7 @@ class ProfileFormFields extends StatelessWidget {
             hint: 'correo@buentiempo.app',
             controller: correoCtrl,
             keyboardType: TextInputType.emailAddress,
-            validator: (v) => InputValidators.validateEmail(v),
+            validator: InputValidators.validateEmail,
           ),
           ProfessionalDatePicker(
             label: 'Fecha de Nacimiento',
@@ -187,81 +159,7 @@ class ProfileFormFields extends StatelessWidget {
             controller: direccionCtrl,
           ),
           const SizedBox(height: 20),
-          Row(
-            children: [
-              Expanded(
-                flex: 4,
-                child: SizedBox(
-                  height: 44,
-                  child: OutlinedButton(
-                    onPressed:
-                        saving ? null : () => Navigator.of(context).maybePop(),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: context.cTextPrimary,
-                      side: BorderSide(color: context.cBorder, width: 0.8),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                    ),
-                    child: const Text(
-                      'Cancelar',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style:
-                          TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                flex: 6,
-                child: SizedBox(
-                  height: 44,
-                  child: FilledButton(
-                    onPressed: saving ? null : onSave,
-                    style: FilledButton.styleFrom(
-                      backgroundColor:
-                          isDark ? Colors.white : const Color(0xFF0F172A),
-                      foregroundColor: isDark ? Colors.black : Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                    ),
-                    child: saving
-                        ? SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              color: isDark ? Colors.black : Colors.white,
-                              strokeWidth: 2,
-                            ),
-                          )
-                        : const Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(CupertinoIcons.checkmark_alt, size: 16),
-                              SizedBox(width: 6),
-                              Flexible(
-                                child: Text(
-                                  'Guardar cambios',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 13.5,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+          ProfileFormActionsRow(saving: saving, onSave: onSave),
         ],
       ),
     );

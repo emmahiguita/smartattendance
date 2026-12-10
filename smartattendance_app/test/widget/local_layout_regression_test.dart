@@ -57,7 +57,7 @@ void main() {
   testWidgets('horizontal conserva columnas independientes y acciones visibles',
       (tester) async {
     await show(tester, home(), const Size(900, 360), 1);
-    final landscape = find.byKey(const PageStorageKey('home-landscape'));
+    final landscape = find.byKey(const PageStorageKey('home-desktop'));
     expect(landscape, findsOneWidget);
     await tester.drag(landscape, const Offset(0, -400));
     await tester.pump();

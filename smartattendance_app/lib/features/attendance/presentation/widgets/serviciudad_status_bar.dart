@@ -46,22 +46,31 @@ class ServiciudadStatusBar extends StatelessWidget {
             children: [
               Icon(CupertinoIcons.stopwatch, size: 17, color: iconColor),
               const SizedBox(width: 8),
-              Text(
-                statusText,
-                style: TextStyle(
-                  fontSize: 12.8,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.2,
-                  color: primaryTxt,
+              Expanded(
+                child: Text(
+                  statusText,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.8,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.2,
+                    color: primaryTxt,
+                  ),
                 ),
               ),
-              const Spacer(),
-              Text(
-                'Tiempo registrado: $workedTime',
-                style: TextStyle(
-                  fontSize: 12.0,
-                  fontWeight: FontWeight.w600,
-                  color: secondaryTxt,
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  'Tiempo registrado: $workedTime',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                  style: TextStyle(
+                    fontSize: 12.0,
+                    fontWeight: FontWeight.w600,
+                    color: secondaryTxt,
+                  ),
                 ),
               ),
             ],

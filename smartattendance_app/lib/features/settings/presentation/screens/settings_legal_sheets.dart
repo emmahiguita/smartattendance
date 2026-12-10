@@ -57,11 +57,14 @@ class LegalDocumentSheet extends StatelessWidget {
                 parent: AlwaysScrollableScrollPhysics(),
               ),
               itemCount: spec.clauses.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 10),
-              itemBuilder: (ctx, i) => _LegalClauseCard(
+              separatorBuilder: (_, __) => Divider(
+                height: 20,
+                thickness: 0.5,
+                color: context.cBorder,
+              ),
+              itemBuilder: (ctx, i) => _LegalClauseItem(
                 clause: spec.clauses[i],
                 primary: primary,
-                isDark: isDark,
               ),
             ),
           ),
@@ -89,30 +92,20 @@ class LegalDocumentSheet extends StatelessWidget {
   }
 }
 
-/// Tarjeta editorial Liquid Glass para una cláusula legal numerada.
-class _LegalClauseCard extends StatelessWidget {
-  const _LegalClauseCard({
+/// Bloque editorial limpio para una cláusula legal numerada (sin card).
+class _LegalClauseItem extends StatelessWidget {
+  const _LegalClauseItem({
     required this.clause,
     required this.primary,
-    required this.isDark,
   });
 
   final LegalClause clause;
   final Color primary;
-  final bool isDark;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: isDark ? Colors.white.withValues(alpha: 0.04) : context.cSurface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: isDark ? Colors.white.withValues(alpha: 0.09) : context.cBorder,
-          width: 0.7,
-        ),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -123,7 +116,7 @@ class _LegalClauseCard extends StatelessWidget {
                 width: 22,
                 height: 22,
                 decoration: BoxDecoration(
-                  color: primary.withValues(alpha: 0.15),
+                  color: primary.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(7),
                 ),
                 alignment: Alignment.center,
@@ -156,7 +149,7 @@ class _LegalClauseCard extends StatelessWidget {
               clause.body,
               style: TextStyle(
                 fontSize: 12.5,
-                height: 1.48,
+                height: 1.5,
                 color: context.cTextSecondary,
               ),
             ),

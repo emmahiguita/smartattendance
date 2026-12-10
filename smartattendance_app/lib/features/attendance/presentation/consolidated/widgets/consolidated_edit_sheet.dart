@@ -2,19 +2,21 @@
 // ARCHIVO: consolidated_edit_sheet.dart
 // CAPA: Presentation / Consolidated / Widgets
 // QUÉ HACE: Modal para crear o editar la información completa de la asistencia.
-// CÓMO FUNCIONA: Orquesta fecha, entrada, salida, sede, estado, extras y motivo.
-//                Si `record == null`, crea un registro nuevo en SQLite (`journeys`).
-// POR QUÉ: Permite corregir o registrar asistencias reales con estética iOS < 200 líneas.
+// PARA QUÉ SIRVE: Permite corregir o registrar asistencias reales en SQLite.
+// CÓMO FUNCIONA: Orquesta fecha, entrada, salida, sede, estado, extras y
+//                motivo delegando cabecera y botones a `consolidated_edit_sheet_header.dart`.
+// POR QUÉ: Aplica SRP y cumple límite estricto < 199 líneas físicas.
 // ============================================================================
 
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../../../core/theme/app_theme.dart';
 import '../controllers/consolidated_attendance_controller.dart';
 import '../models/consolidated_record.dart';
 import 'consolidated_edit_admin_section.dart';
+import 'consolidated_edit_sheet_header.dart';
 import 'consolidated_edit_time_section.dart';
 
+/// Hoja modal de creación manual y corrección administrativa de jornadas.
 class ConsolidatedEditSheet extends StatefulWidget {
   const ConsolidatedEditSheet({
     super.key,
@@ -33,13 +35,10 @@ class ConsolidatedEditSheet extends StatefulWidget {
 
 class _ConsolidatedEditSheetState extends State<ConsolidatedEditSheet> {
   late DateTime _selectedDate;
-  TimeOfDay? _entradaTime;
-  TimeOfDay? _salidaTime;
-  late String _selectedZone;
-  late String _selectedStatus;
+  TimeOfDay? _entradaTime, _salidaTime;
+  late String _selectedZone, _selectedStatus;
   int? _selectedWorkerId;
-  late final TextEditingController _reasonCtrl;
-  late final TextEditingController _extrasMinutesCtrl;
+  late final TextEditingController _reasonCtrl, _extrasMinutesCtrl;
   List<Map<String, dynamic>> _workers = const [];
   bool _isSaving = false;
   String? _errorText;
@@ -51,16 +50,12 @@ class _ConsolidatedEditSheetState extends State<ConsolidatedEditSheet> {
     super.initState();
     final r = widget.record;
     _selectedDate = r?.fecha ?? DateTime.now();
-    if (r?.entradaDateTime != null) {
-      _entradaTime = TimeOfDay.fromDateTime(r!.entradaDateTime!.toLocal());
-    } else if (_isCreateMode) {
-      _entradaTime = const TimeOfDay(hour: 7, minute: 0);
-    }
-    if (r?.salidaDateTime != null) {
-      _salidaTime = TimeOfDay.fromDateTime(r!.salidaDateTime!.toLocal());
-    } else if (_isCreateMode) {
-      _salidaTime = const TimeOfDay(hour: 16, minute: 0);
-    }
+    _entradaTime = r?.entradaDateTime != null
+        ? TimeOfDay.fromDateTime(r!.entradaDateTime!.toLocal())
+        : (_isCreateMode ? const TimeOfDay(hour: 7, minute: 0) : null);
+    _salidaTime = r?.salidaDateTime != null
+        ? TimeOfDay.fromDateTime(r!.salidaDateTime!.toLocal())
+        : (_isCreateMode ? const TimeOfDay(hour: 16, minute: 0) : null);
     _selectedZone = r?.zona ?? (widget.availableZones.firstOrNull ?? 'Planta Operativa Dosquebradas');
     _selectedStatus = r?.estado ?? 'Cerrada';
     _selectedWorkerId = r?.workerId;
@@ -73,9 +68,7 @@ class _ConsolidatedEditSheetState extends State<ConsolidatedEditSheet> {
       if (!mounted) return;
       setState(() {
         _workers = list;
-        if (_selectedWorkerId == null && list.isNotEmpty) {
-          _selectedWorkerId = list.first['id'] as int?;
-        }
+        _selectedWorkerId ??= list.firstOrNull?['id'] as int?;
       });
     });
   }
@@ -87,9 +80,6 @@ class _ConsolidatedEditSheetState extends State<ConsolidatedEditSheet> {
     super.dispose();
   }
 
-  /// QUÉ HACE: Valida y persiste la edición o creación manual en SQLite.
-  /// CÓMO: Captura `ScaffoldMessenger.maybeOf(context)` antes de `Navigator.pop`.
-  /// POR QUÉ: Evita usar un `BuildContext` desmontado tras cerrar el modal.
   Future<void> _submit() async {
     final reason = _reasonCtrl.text.trim();
     if (reason.isEmpty) {
@@ -106,52 +96,43 @@ class _ConsolidatedEditSheetState extends State<ConsolidatedEditSheet> {
       return;
     }
 
-    setState(() {
-      _isSaving = true;
-      _errorText = null;
-    });
-
+    setState(() { _isSaving = true; _errorText = null; });
     final messenger = ScaffoldMessenger.maybeOf(context);
     final rawStatus = _selectedStatus == 'Anulada' ? 'void' : (_selectedStatus == 'Cerrada' ? 'closed' : 'open');
-    final bool success;
-    if (_isCreateMode) {
-      success = await widget.controller.createManualRecord(
-        workerId: _selectedWorkerId!,
-        workDate: _selectedDate,
-        entradaTime: _entradaTime!,
-        salidaTime: _salidaTime,
-        zoneName: _selectedZone,
-        status: rawStatus,
-        approvedSeconds: minutes > 0 ? minutes * 60 : null,
-        reason: reason,
-      );
-    } else {
-      success = await widget.controller.saveCorrection(
-        journeyId: widget.record!.journeyId,
-        newZone: _selectedZone,
-        newStatus: rawStatus,
-        newApprovedSeconds: minutes > 0 ? minutes * 60 : null,
-        reason: reason,
-        newDate: _selectedDate,
-        newEntradaTime: _entradaTime,
-        newSalidaTime: _salidaTime,
-        newWorkerId: _selectedWorkerId,
-      );
-    }
 
-    if (mounted) {
-      setState(() => _isSaving = false);
-      if (success) {
-        Navigator.pop(context, true);
-        messenger?.showSnackBar(
-          SnackBar(
-            content: Text(_isCreateMode ? 'Asistencia registrada con éxito.' : 'Información actualizada con éxito.'),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      } else {
-        setState(() => _errorText = 'No se pudo guardar en la base de datos local.');
-      }
+    final success = _isCreateMode
+        ? await widget.controller.createManualRecord(
+            workerId: _selectedWorkerId!,
+            workDate: _selectedDate,
+            entradaTime: _entradaTime!,
+            salidaTime: _salidaTime,
+            zoneName: _selectedZone,
+            status: rawStatus,
+            approvedSeconds: minutes > 0 ? minutes * 60 : null,
+            reason: reason,
+          )
+        : await widget.controller.saveCorrection(
+            journeyId: widget.record!.journeyId,
+            newZone: _selectedZone,
+            newStatus: rawStatus,
+            newApprovedSeconds: minutes > 0 ? minutes * 60 : null,
+            reason: reason,
+            newDate: _selectedDate,
+            newEntradaTime: _entradaTime,
+            newSalidaTime: _salidaTime,
+            newWorkerId: _selectedWorkerId,
+          );
+
+    if (!mounted) return;
+    setState(() => _isSaving = false);
+    if (success) {
+      Navigator.pop(context, true);
+      messenger?.showSnackBar(SnackBar(
+        content: Text(_isCreateMode ? 'Asistencia registrada con éxito.' : 'Información actualizada con éxito.'),
+        behavior: SnackBarBehavior.floating,
+      ));
+    } else {
+      setState(() => _errorText = 'No se pudo guardar en la base de datos local.');
     }
   }
 
@@ -159,7 +140,6 @@ class _ConsolidatedEditSheetState extends State<ConsolidatedEditSheet> {
   Widget build(BuildContext context) {
     final r = widget.record;
     final isDark = context.isDark;
-
     return Padding(
       padding: EdgeInsets.only(left: 20, right: 20, top: 14, bottom: MediaQuery.of(context).viewInsets.bottom + 20),
       child: SingleChildScrollView(
@@ -167,30 +147,7 @@ class _ConsolidatedEditSheetState extends State<ConsolidatedEditSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _isCreateMode ? 'Registrar Asistencia Manual' : 'Editar Asistencia Completa',
-                        style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700, color: context.cTextPrimary),
-                      ),
-                      Text(
-                        r != null ? '${r.colaborador} · CC ${r.cedula}' : 'Selecciona el colaborador, sede y horario',
-                        style: TextStyle(fontSize: 12, color: context.cTextSecondary),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(CupertinoIcons.clear_circled_solid, size: 22),
-                  color: context.cTextSecondary,
-                ),
-              ],
-            ),
+            ConsolidatedEditSheetHeader(isCreateMode: _isCreateMode, record: r, onClose: () => Navigator.pop(context)),
             const Divider(height: 18),
             ConsolidatedEditTimeSection(
               selectedDate: _selectedDate,
@@ -218,38 +175,20 @@ class _ConsolidatedEditSheetState extends State<ConsolidatedEditSheet> {
             ),
             if (r?.reviewedBy != null) ...[
               const SizedBox(height: 8),
-              Text(
-                'Auditado por ${r!.reviewedBy} (${r.reviewedAt ?? ''})',
-                style: TextStyle(fontSize: 10.5, fontStyle: FontStyle.italic, color: context.cTextSecondary),
-              ),
+              Text('Auditado por ${r!.reviewedBy} (${r.reviewedAt ?? ''})',
+                  style: TextStyle(fontSize: 10.5, fontStyle: FontStyle.italic, color: context.cTextSecondary)),
             ],
             if (_errorText != null) ...[
               const SizedBox(height: 8),
-              Text(
-                _errorText!,
-                style: TextStyle(fontSize: 11.5, color: isDark ? Colors.red.shade300 : Colors.red.shade700, fontWeight: FontWeight.w600),
-              ),
+              Text(_errorText!,
+                  style: TextStyle(fontSize: 11.5, color: isDark ? Colors.red.shade300 : Colors.red.shade700, fontWeight: FontWeight.w600)),
             ],
             const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: _isSaving ? null : () => Navigator.pop(context),
-                    child: const Text('Cancelar'),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  flex: 2,
-                  child: FilledButton(
-                    onPressed: _isSaving ? null : _submit,
-                    child: _isSaving
-                        ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: isDark ? Colors.black : Colors.white))
-                        : Text(_isCreateMode ? 'Registrar Asistencia' : 'Guardar Información', style: const TextStyle(fontWeight: FontWeight.w700)),
-                  ),
-                ),
-              ],
+            ConsolidatedEditSheetActions(
+              isSaving: _isSaving,
+              isCreateMode: _isCreateMode,
+              onCancel: () => Navigator.pop(context),
+              onSubmit: _submit,
             ),
           ],
         ),

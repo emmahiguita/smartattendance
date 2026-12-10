@@ -22,7 +22,7 @@ class LoginHeaderLogo extends StatelessWidget {
           isHorizontal: false,
           iosSquircle: true,
           showSubtitle: true,
-          subtitleText: 'CONTROL DE ASISTENCIA Y JORNADAS',
+          subtitleText: 'CONTROL DE ASISTENCIA',
         ),
       ),
     );

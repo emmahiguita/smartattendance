@@ -69,7 +69,7 @@ class CorporateAppBar extends ConsumerWidget implements PreferredSizeWidget {
       systemOverlayStyle: SystemUiOverlayStyle.light,
       backgroundColor: isHome
           ? Colors.transparent
-          : (isDark ? const Color(0xFF041E42) : const Color(0xFF003882)),
+          : (isDark ? const Color(0xFF0F3A75) : const Color(0xFF1D64C2)),
       elevation: 0,
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,

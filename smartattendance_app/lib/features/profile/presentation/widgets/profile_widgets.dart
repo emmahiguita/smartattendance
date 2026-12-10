@@ -8,6 +8,7 @@
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 
 class ProfileSection extends StatelessWidget {
@@ -21,33 +22,55 @@ class ProfileSection extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 12, bottom: 6),
-            child: Text(
-              header,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.4,
-                color: context.cTextSecondary,
-              ),
+  Widget build(BuildContext context) {
+    final isDark = context.isDark;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4, top: 14, bottom: 6),
+          child: Text(
+            header,
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.6,
+              color: context.cTextSecondary,
             ),
           ),
-          Divider(height: 1, thickness: 0.5, color: context.cBorder),
-          for (var i = 0; i < children.length; i++) ...[
-            children[i],
-            Divider(
-              height: 1,
-              thickness: 0.5,
-              indent: i < children.length - 1 ? 32 : 0,
-              color: context.cBorder,
-            ),
-          ],
-        ],
-      );
+        ),
+        Container(
+          decoration: BoxDecoration(
+            color: context.cSurface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: context.cBorder, width: 0.6),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.035),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              for (var i = 0; i < children.length; i++) ...[
+                children[i],
+                if (i < children.length - 1)
+                  Divider(
+                    height: 1,
+                    thickness: 0.5,
+                    indent: 44,
+                    color: context.cBorder,
+                  ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class ProfileInfoRow extends StatelessWidget {
@@ -57,27 +80,25 @@ class ProfileInfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 9),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Icon(icon, size: 19, color: context.cTextSecondary),
+            Icon(icon, size: 18, color: context.cTextSecondary),
             const SizedBox(width: 12),
-            Expanded(
-              flex: 2,
-              child: Text(
-                label,
-                style: TextStyle(fontSize: 14, color: context.cTextSecondary),
-              ),
+            Text(
+              label,
+              style: TextStyle(fontSize: 14, color: context.cTextSecondary),
             ),
             const SizedBox(width: 12),
             Expanded(
-              flex: 3,
               child: Text(
                 value,
                 textAlign: TextAlign.end,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: 13.5,
                   fontWeight: FontWeight.w600,
                   color: context.cTextPrimary,
                 ),
@@ -105,32 +126,63 @@ class ProfileActionRow extends StatelessWidget {
   final Widget? trailing;
 
   @override
-  Widget build(BuildContext context) => InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Row(
-            children: [
-              Icon(icon, color: context.cTextSecondary, size: 19),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    color: context.cTextPrimary,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14.5,
-                  ),
+  Widget build(BuildContext context) {
+    final errColor = context.isDark ? AppColors.errorDark : AppColors.error;
+    final fg = destructive ? errColor : context.cTextPrimary;
+    final iconColor = destructive ? errColor : context.cTextSecondary;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            Icon(icon, color: iconColor, size: 19),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: fg,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14.5,
                 ),
               ),
-              trailing ??
-                  Icon(
-                    CupertinoIcons.chevron_forward,
-                    color: context.cTextSecondary,
-                    size: 15,
-                  ),
-            ],
-          ),
+            ),
+            trailing ??
+                Icon(
+                  CupertinoIcons.chevron_forward,
+                  color: context.cTextSecondary,
+                  size: 15,
+                ),
+          ],
         ),
-      );
+      ),
+    );
+  }
+}
+
+/// Píldora discreta de rol operativo en la cabecera del perfil.
+class ProfileRoleBadge extends StatelessWidget {
+  const ProfileRoleBadge({super.key, required this.isAdmin});
+  final bool isAdmin;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = isAdmin ? const Color(0xFF1D64C2) : context.cTextSecondary;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        isAdmin ? 'Administrador' : 'Colaborador',
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: isAdmin ? const Color(0xFF1D64C2) : context.cTextSecondary,
+        ),
+      ),
+    );
+  }
 }

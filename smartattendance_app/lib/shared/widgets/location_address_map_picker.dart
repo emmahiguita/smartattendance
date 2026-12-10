@@ -77,37 +77,29 @@ class _LocationAddressMapPickerState extends State<LocationAddressMapPicker> {
       setState(() => _feedback = 'Ingresa una dirección para ubicarla en el mapa.');
       return;
     }
-    setState(() {
-      _searching = true;
-      _feedback = null;
-    });
-
+    setState(() { _searching = true; _feedback = null; });
     final found = await const TraccarService().geocodeAddress(query);
     if (!mounted) return;
-    setState(() => _searching = false);
-
-    if (found != null) {
-      _updatePosition(found);
-      setState(() => _feedback = 'Ubicación localizada con éxito.');
-    } else {
-      setState(() => _feedback = 'No se encontró la dirección. Toca el punto exacto en el mapa.');
-    }
+    setState(() {
+      _searching = false;
+      if (found != null) {
+        _updatePosition(found);
+        _feedback = 'Ubicación localizada con éxito.';
+      } else {
+        _feedback = 'No se encontró la dirección. Toca el punto exacto en el mapa.';
+      }
+    });
   }
 
   /// QUÉ HACE: Lee el sensor GPS del móvil y coloca el marcador en la posición física actual.
   Future<void> _useCurrentGps() async {
-    setState(() {
-      _searching = true;
-      _feedback = null;
-    });
+    setState(() { _searching = true; _feedback = null; });
     try {
       final pos = await const LocationService().attendancePosition();
       final pt = LatLng(pos.latitude, pos.longitude);
       final addr = await const TraccarService().reverseGeocode(pt.latitude, pt.longitude);
       if (!mounted) return;
-      if (addr != null && addr.isNotEmpty) {
-        widget.addressCtrl.text = addr;
-      }
+      if (addr != null && addr.isNotEmpty) widget.addressCtrl.text = addr;
       _updatePosition(pt, newAddress: addr);
       setState(() => _feedback = 'GPS detectado: ${_point.latitude.toStringAsFixed(4)}, ${_point.longitude.toStringAsFixed(4)}');
     } catch (_) {

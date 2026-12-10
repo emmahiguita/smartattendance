@@ -30,9 +30,19 @@ class LocalShiftStore {
     required this.getSetting,
   });
 
+  static bool _seeded = false;
+  static Future<void>? _seedingInFlight;
+
   /// Inserta los 4 turnos corporativos iniciales de forma atómica e idempotente,
-  /// purgando además cualquier duplicado heredado por carreras concurrentes.
-  static Future<void> seedDefaultShifts(Database db) async {
+  /// deduplicando llamadas concurrentes para evitar bloqueos de transacción SQLite.
+  static Future<void> seedDefaultShifts(Database db) {
+    if (_seeded) return Future.value();
+    return _seedingInFlight ??= _runSeed(db).whenComplete(() {
+      _seedingInFlight = null;
+    });
+  }
+
+  static Future<void> _runSeed(Database db) async {
     await db.transaction((txn) async {
       await txn.rawDelete(
         'DELETE FROM shift_templates '
@@ -42,7 +52,10 @@ class LocalShiftStore {
             await txn.rawQuery('SELECT COUNT(*) FROM shift_templates'),
           ) ??
           0;
-      if (count > 0) return;
+      if (count > 0) {
+        _seeded = true;
+        return;
+      }
 
       const baseShifts = [
         ShiftTemplate(name: 'Turno Mañana (06:00 - 14:00)', startMinute: 360, endMinute: 840, dailyMinutes: 480, deductLunch: true, weekdays: [1, 2, 3, 4, 5]),
@@ -54,6 +67,7 @@ class LocalShiftStore {
       for (final s in baseShifts) {
         await txn.insert('shift_templates', s.toMap());
       }
+      _seeded = true;
     });
   }
 

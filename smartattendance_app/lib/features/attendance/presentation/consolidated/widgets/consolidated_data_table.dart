@@ -92,10 +92,7 @@ class _ConsolidatedDataTableState extends State<ConsolidatedDataTable> {
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF111111) : Colors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: context.cBorder,
-          width: 0.5,
-        ),
+        border: Border.all(color: context.cBorder, width: 0.5),
       ),
       clipBehavior: Clip.antiAlias,
       child: Scrollbar(

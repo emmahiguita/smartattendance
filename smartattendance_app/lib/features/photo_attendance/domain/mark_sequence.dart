@@ -19,10 +19,10 @@
 import '../../../../core/utils/attendance_type.dart';
 
 abstract final class MarkSequence {
-  /// Transiciones estrictas paso a paso dentro de una jornada diaria.
+  /// Transiciones válidas paso a paso dentro de una jornada diaria.
   static const allowed = <String, List<String>>{
     '': ['entrada'],
-    'entrada': ['salida_almuerzo'],
+    'entrada': ['salida_almuerzo', 'salida'],
     'salida_almuerzo': ['regreso_almuerzo'],
     'regreso_almuerzo': ['salida'],
     'salida': <String>[],
@@ -62,15 +62,16 @@ abstract final class MarkSequence {
         'La jornada de hoy ya fue cerrada con tu Salida. No puedes registrar más marcas hoy.',
       );
     }
-    final expected = next(cleanPrev);
-    if (cleanNext != expected) {
+    final opts = options(cleanPrev);
+    if (!opts.contains(cleanNext)) {
       if (cleanPrev.isEmpty) {
         throw const FormatException(
           'No puedes marcar Almuerzo ni Salida sin haber registrado primero tu Inicio (Entrada).',
         );
       }
+      final expectedLabel = opts.map(labelOf).join(' o ');
       throw FormatException(
-        'Orden de jornada inválido: tu última marca fue "${labelOf(cleanPrev)}", por lo tanto debes registrar "${labelOf(expected)}".',
+        'Orden de jornada inválido: tu última marca fue "${labelOf(cleanPrev)}", debes registrar "$expectedLabel".',
       );
     }
   }

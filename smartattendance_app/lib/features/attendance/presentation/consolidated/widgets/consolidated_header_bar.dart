@@ -111,68 +111,33 @@ class ConsolidatedHeaderBar extends StatelessWidget {
               ),
               if (onCreateTap != null) ...[
                 CupertinoButton(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.10)
-                      : const Color(0xFFF1F5F9),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  color: isDark ? Colors.white.withValues(alpha: 0.10) : const Color(0xFFF1F5F9),
                   borderRadius: BorderRadius.circular(14),
                   minimumSize: const Size(30, 30),
                   onPressed: onCreateTap,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        CupertinoIcons.add,
-                        size: 13,
-                        color: context.cTextPrimary,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Registrar',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          color: context.cTextPrimary,
-                        ),
-                      ),
-                    ],
-                  ),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(CupertinoIcons.add, size: 13, color: context.cTextPrimary),
+                    const SizedBox(width: 4),
+                    Text('Registrar', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: context.cTextPrimary)),
+                  ]),
                 ),
                 const SizedBox(width: 6),
               ],
               CupertinoButton(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 11,
-                  vertical: 6,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
                 color: isDark ? Colors.white : const Color(0xFF0F172A),
                 borderRadius: BorderRadius.circular(14),
                 minimumSize: const Size(30, 30),
                 onPressed: state.isExporting ? null : onExportTap,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      CupertinoIcons.share_up,
-                      size: 13,
-                      color: isDark ? Colors.black : Colors.white,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      state.selectedCount > 0
-                          ? 'Exportar (${state.selectedCount})'
-                          : 'Exportar',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: isDark ? Colors.black : Colors.white,
-                      ),
-                    ),
-                  ],
-                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(CupertinoIcons.share_up, size: 13, color: isDark ? Colors.black : Colors.white),
+                  const SizedBox(width: 4),
+                  Text(
+                    state.selectedCount > 0 ? 'Exportar (${state.selectedCount})' : 'Exportar',
+                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: isDark ? Colors.black : Colors.white),
+                  ),
+                ]),
               ),
               const SizedBox(width: 6),
               CupertinoButton(

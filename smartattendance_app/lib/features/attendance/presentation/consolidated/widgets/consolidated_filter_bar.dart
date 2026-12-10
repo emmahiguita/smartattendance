@@ -143,23 +143,10 @@ class _ConsolidatedFilterBarState extends State<ConsolidatedFilterBar> {
                   initialValue: state.selectedStatus,
                   onSelected: (val) => widget.controller.setStatus(val),
                   itemBuilder: (context) => const [
-                    PopupMenuItem<String?>(
-                      value: null,
-                      child: Text('Todos los estados',
-                          style: TextStyle(fontSize: 12.5)),
-                    ),
-                    PopupMenuItem<String?>(
-                      value: 'Cerrada',
-                      child: Text('Cerrada', style: TextStyle(fontSize: 12.5)),
-                    ),
-                    PopupMenuItem<String?>(
-                      value: 'Abierta',
-                      child: Text('Abierta', style: TextStyle(fontSize: 12.5)),
-                    ),
-                    PopupMenuItem<String?>(
-                      value: 'Anulada',
-                      child: Text('Anulada', style: TextStyle(fontSize: 12.5)),
-                    ),
+                    PopupMenuItem<String?>(value: null, child: Text('Todos los estados', style: TextStyle(fontSize: 12.5))),
+                    PopupMenuItem<String?>(value: 'Cerrada', child: Text('Cerrada', style: TextStyle(fontSize: 12.5))),
+                    PopupMenuItem<String?>(value: 'Abierta', child: Text('Abierta', style: TextStyle(fontSize: 12.5))),
+                    PopupMenuItem<String?>(value: 'Anulada', child: Text('Anulada', style: TextStyle(fontSize: 12.5))),
                   ],
                   child: FilterCapsule(
                     label: state.selectedStatus ?? 'Estado',
@@ -170,31 +157,16 @@ class _ConsolidatedFilterBarState extends State<ConsolidatedFilterBar> {
                 if (state.hasActiveFilters) ...[
                   const SizedBox(width: 8),
                   CupertinoButton(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                     minimumSize: const Size(24, 24),
-                    onPressed: () {
-                      _searchCtrl.clear();
-                      widget.controller.clearFilters();
-                    },
-                    child: const Text(
-                      'Limpiar',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.systemRed,
-                      ),
-                    ),
+                    onPressed: () { _searchCtrl.clear(); widget.controller.clearFilters(); },
+                    child: const Text('Limpiar', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.systemRed)),
                   ),
                 ],
                 const SizedBox(width: 8),
                 Text(
                   '${state.totalJornadas} ${state.totalJornadas == 1 ? 'resultado' : 'resultados'}',
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                    color: context.cTextSecondary,
-                  ),
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: context.cTextSecondary),
                 ),
               ],
             ),

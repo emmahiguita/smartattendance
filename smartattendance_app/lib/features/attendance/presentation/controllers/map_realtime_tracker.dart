@@ -34,43 +34,34 @@ class MapRealtimeTracker extends ChangeNotifier {
   bool isLoading = true;
   bool followUser = true;
   bool isSyncingTraccar = false;
+  bool _disposed = false;
   String traccarStatus = 'GPS en espera';
+
+  void _safeNotify() {
+    if (!_disposed) notifyListeners();
+  }
 
   // QUÉ HACE: Inicia el flujo reactivo de posiciones del GPS nativo y carga zonas.
   // CÓMO: Verifica permisos, consulta SQLite y escucha el stream de alta precisión.
   // POR QUÉ: Asegura que el mapa responda al movimiento físico real del usuario.
-  Future<void> start(
-      {double? fallbackLat,
-      double? fallbackLng,
-      String? preferredZoneName}) async {
+  Future<void> start({double? fallbackLat, double? fallbackLng, String? preferredZoneName}) async {
     isLoading = true;
-    notifyListeners();
+    _safeNotify();
     await _loadZonesFromDb(preferredZoneName);
-    LocationPermission permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
-    }
-    final permissionGranted = permission == LocationPermission.whileInUse ||
-        permission == LocationPermission.always;
-    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    var permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
+    final granted = permission == LocationPermission.whileInUse || permission == LocationPermission.always;
+    final enabled = await Geolocator.isLocationServiceEnabled();
 
-    if (!serviceEnabled || !permissionGranted) {
+    if (!enabled || !granted) {
       if (fallbackLat != null && fallbackLng != null) {
         _applyPosition(Position(
-          latitude: fallbackLat,
-          longitude: fallbackLng,
-          timestamp: DateTime.now(),
-          accuracy: 25.0,
-          altitude: 0,
-          altitudeAccuracy: 0,
-          heading: 0,
-          headingAccuracy: 0,
-          speed: 0,
-          speedAccuracy: 0,
+          latitude: fallbackLat, longitude: fallbackLng, timestamp: DateTime.now(),
+          accuracy: 25.0, altitude: 0, altitudeAccuracy: 0, heading: 0, headingAccuracy: 0, speed: 0, speedAccuracy: 0,
         ));
       }
       isLoading = false;
-      notifyListeners();
+      _safeNotify();
       return;
     }
 
@@ -79,40 +70,30 @@ class MapRealtimeTracker extends ChangeNotifier {
       if (initial != null && !initial.isMocked) _applyPosition(initial);
     } catch (_) {}
 
-    // Inyección activa de GPS hardware de alta precisión
     Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.high,
-        timeLimit: Duration(seconds: 8),
-      ),
+      locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 8)),
     ).then((fresh) {
-      if (!fresh.isMocked) _applyPosition(fresh);
+      if (!_disposed && !fresh.isMocked) _applyPosition(fresh);
     }).catchError((_) {});
 
-    const settings = LocationSettings(
-        accuracy: LocationAccuracy.bestForNavigation, distanceFilter: 2);
+    const settings = LocationSettings(accuracy: LocationAccuracy.bestForNavigation, distanceFilter: 2);
     _positionSub?.cancel();
-    _positionSub =
-        Geolocator.getPositionStream(locationSettings: settings).listen(
+    _positionSub = Geolocator.getPositionStream(locationSettings: settings).listen(
       _applyPosition,
-      onError: (_) {
-        hasFix = false;
-        notifyListeners();
-      },
+      onError: (_) { hasFix = false; _safeNotify(); },
     );
     isLoading = false;
-    notifyListeners();
+    _safeNotify();
   }
 
   // QUÉ HACE: Actualiza el estado reactivo con cada nueva lectura GPS del hardware.
-  // CÓMO: Guarda posición, calcula distancia euclidiana y evalúa límite de geocerca.
-  // POR QUÉ: Permite feedback visual instantáneo (sonar verde/azul y telemetría).
   void _applyPosition(Position pos) {
+    if (_disposed) return;
     currentPosition = pos;
     hasFix = true;
     _recalculateGeofence();
     _autoPushTraccar(pos);
-    notifyListeners();
+    _safeNotify();
   }
 
   // QUÉ HACE: Carga todas las geocercas reales registradas en la base de datos local.
@@ -181,40 +162,30 @@ class MapRealtimeTracker extends ChangeNotifier {
     _lastTraccarPush = now;
     const TraccarService()
         .pushPosition(
-      deviceId: _userDocument,
-      latitude: pos.latitude,
-      longitude: pos.longitude,
-      accuracy: pos.accuracy,
-      zoneName: activeZone?.name,
-    )
-        .then((res) {
-      traccarStatus = res.statusText;
-      notifyListeners();
-    }).catchError((_) {});
+          deviceId: _userDocument, latitude: pos.latitude, longitude: pos.longitude,
+          accuracy: pos.accuracy, zoneName: activeZone?.name,
+        )
+        .then((res) { traccarStatus = res.statusText; _safeNotify(); }).catchError((_) {});
   }
 
   // QUÉ HACE: Fuerza una sincronización manual inmediata hacia Traccar.
-  // CÓMO: Invoca `pushPosition` inmediatamente con la última posición capturada.
-  // POR QUÉ: Permite al supervisor o trabajador verificar conectividad al instante.
   Future<void> syncTraccarManual() async {
     final pos = currentPosition;
     if (pos == null || isSyncingTraccar) return;
     isSyncingTraccar = true;
-    notifyListeners();
+    _safeNotify();
     final res = await const TraccarService().pushPosition(
-      deviceId: _userDocument,
-      latitude: pos.latitude,
-      longitude: pos.longitude,
-      accuracy: pos.accuracy,
-      zoneName: activeZone?.name,
+      deviceId: _userDocument, latitude: pos.latitude, longitude: pos.longitude,
+      accuracy: pos.accuracy, zoneName: activeZone?.name,
     );
     isSyncingTraccar = false;
     traccarStatus = res.statusText;
-    notifyListeners();
+    _safeNotify();
   }
 
   @override
   void dispose() {
+    _disposed = true;
     _positionSub?.cancel();
     super.dispose();
   }

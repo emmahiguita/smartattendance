@@ -72,72 +72,46 @@ class TraccarService {
     final cleanId =
         deviceId.trim().isEmpty ? 'buentiempo-node' : deviceId.trim();
     if (serverUrl.isEmpty) {
-      return TraccarSyncResult(
-        ok: false,
-        serverUrl: serverUrl,
-        statusText: 'Configura un servidor Traccar HTTPS para sincronizar.',
-        syncedAt: now,
-      );
+      return TraccarSyncResult(ok: false, serverUrl: serverUrl, statusText: 'Configura un servidor Traccar HTTPS para sincronizar.', syncedAt: now);
     }
-    final dio = Dio(BaseOptions(
-      connectTimeout: const Duration(seconds: 5),
-      receiveTimeout: const Duration(seconds: 5),
-      validateStatus: (status) => status != null && status < 500,
-    ));
+    final dio = Dio(BaseOptions(connectTimeout: const Duration(seconds: 5), receiveTimeout: const Duration(seconds: 5), validateStatus: (s) => s != null && s < 500));
     try {
-      final response = await dio.post<dynamic>(
-        serverUrl,
-        queryParameters: {
-          'id': cleanId,
-          'lat': latitude.toStringAsFixed(6),
-          'lon': longitude.toStringAsFixed(6),
-          'timestamp': (now.millisecondsSinceEpoch ~/ 1000).toString(),
-          'accuracy': accuracy.toStringAsFixed(1),
-          if (zoneName != null && zoneName.isNotEmpty) 'zone': zoneName,
-        },
-      );
-      final ok = response.statusCode != null &&
-          response.statusCode! >= 200 &&
-          response.statusCode! < 300;
-      final desc = ok
-          ? 'Telemetría en vivo sincronizada'
-          : 'Telemetría guardada local (Servidor en espera)';
+      final response = await dio.post<dynamic>(serverUrl, queryParameters: {
+        'id': cleanId, 'lat': latitude.toStringAsFixed(6), 'lon': longitude.toStringAsFixed(6),
+        'timestamp': (now.millisecondsSinceEpoch ~/ 1000).toString(), 'accuracy': accuracy.toStringAsFixed(1),
+        if (zoneName != null && zoneName.isNotEmpty) 'zone': zoneName,
+      });
+      final ok = response.statusCode != null && response.statusCode! >= 200 && response.statusCode! < 300;
       return TraccarSyncResult(
         ok: ok,
         serverUrl: serverUrl,
-        statusText: desc,
+        statusText: ok ? 'Telemetría en vivo sincronizada' : 'Telemetría guardada local (Servidor en espera)',
         syncedAt: now,
       );
     } catch (_) {
-      return TraccarSyncResult(
-        ok: false,
-        serverUrl: serverUrl,
-        statusText: 'Telemetría guardada local (Servidor en espera)',
-        syncedAt: now,
-      );
+      return TraccarSyncResult(ok: false, serverUrl: serverUrl, statusText: 'Telemetría guardada local (Servidor en espera)', syncedAt: now);
     } finally {
       dio.close();
     }
   }
 
+  static final _addressRules = <(RegExp, String)>[
+    (RegExp(r'^(Cra|Cr|K)\.?\s*', caseSensitive: false), 'Carrera '),
+    (RegExp(r'^(Cll|Cl|C)\.?\s*', caseSensitive: false), 'Calle '),
+    (RegExp(r'^(Diag|Dg)\.?\s*', caseSensitive: false), 'Diagonal '),
+    (RegExp(r'^(Trans|Tv)\.?\s*', caseSensitive: false), 'Transversal '),
+    (RegExp(r'^(Av|Avda)\.?\s*', caseSensitive: false), 'Avenida '),
+    (RegExp(r'\b(St|Street)\b', caseSensitive: false), 'Calle'),
+    (RegExp(r'\b(Ave|Avenue)\b', caseSensitive: false), 'Avenida'),
+  ];
+
   /// QUÉ HACE: Normaliza nomenclaturas viales colombianas (IGAC / MinTransporte).
-  /// CÓMO: Convierte abreviaturas informales o spanglish en términos oficiales.
+  /// CÓMO: Aplica reglas declarativas para expandir abreviaturas viales.
   static String normalizeColombianAddress(String input) {
     var txt = input.trim();
-    txt = txt.replaceAll(
-        RegExp(r'^(Cra|Cr|K)\.?\s*', caseSensitive: false), 'Carrera ');
-    txt = txt.replaceAll(
-        RegExp(r'^(Cll|Cl|C)\.?\s*', caseSensitive: false), 'Calle ');
-    txt = txt.replaceAll(
-        RegExp(r'^(Diag|Dg)\.?\s*', caseSensitive: false), 'Diagonal ');
-    txt = txt.replaceAll(
-        RegExp(r'^(Trans|Tv)\.?\s*', caseSensitive: false), 'Transversal ');
-    txt = txt.replaceAll(
-        RegExp(r'^(Av|Avda)\.?\s*', caseSensitive: false), 'Avenida ');
-    txt = txt.replaceAll(
-        RegExp(r'\b(St|Street)\b', caseSensitive: false), 'Calle');
-    txt = txt.replaceAll(
-        RegExp(r'\b(Ave|Avenue)\b', caseSensitive: false), 'Avenida');
+    for (final (pattern, replacement) in _addressRules) {
+      txt = txt.replaceAll(pattern, replacement);
+    }
     return txt.replaceAll(RegExp(r'\s+'), ' ').trim();
   }
 

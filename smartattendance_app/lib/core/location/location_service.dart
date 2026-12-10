@@ -78,8 +78,17 @@ final class LocationService {
           'Permite la ubicación para guardar asistencia.');
     }
 
-    Position? position = fresh ? null : await Geolocator.getLastKnownPosition();
-    if (position != null && !_valid(position, maxAge: fresh ? const Duration(minutes: 2) : const Duration(hours: 24))) {
+    // QUÉ HACE: Reutiliza una lectura real ultra-reciente (<= 30s, <= 50m, no simulada)
+    //           antes de forzar un nuevo bloqueo satelital de 10s.
+    // POR QUÉ: Elimina esperas de 5-20s en verificación biométrica cuando el GPS
+    //          ya obtuvo fijación real segundos antes en Inicio.
+    Position? position = await Geolocator.getLastKnownPosition();
+    if (position != null &&
+        !_valid(
+          position,
+          maxAge: fresh ? const Duration(seconds: 30) : const Duration(hours: 24),
+          maxAccuracy: fresh ? 50 : 100,
+        )) {
       position = null;
     }
 
@@ -87,7 +96,7 @@ final class LocationService {
     position ??= await Geolocator.getCurrentPosition(
       locationSettings: LocationSettings(
         accuracy: LocationAccuracy.high,
-        timeLimit: Duration(seconds: fresh ? 20 : 6),
+        timeLimit: Duration(seconds: fresh ? 10 : 6),
       ),
     );
     if (position.isMocked) {
@@ -101,9 +110,12 @@ final class LocationService {
     return position;
   }
 
-  /// Rechaza coordenadas inválidas y lecturas de más de dos minutos o con
-  /// error estimado superior a 100 m. Esto no sustituye validar una geocerca.
-  bool _valid(Position position, {Duration maxAge = const Duration(minutes: 2)}) =>
+  /// Rechaza coordenadas inválidas y lecturas antiguas o imprecisas.
+  bool _valid(
+    Position position, {
+    Duration maxAge = const Duration(minutes: 2),
+    double maxAccuracy = 100,
+  }) =>
       !position.isMocked &&
       position.latitude.isFinite &&
       position.latitude.abs() <= 90 &&
@@ -111,7 +123,7 @@ final class LocationService {
       position.longitude.abs() <= 180 &&
       position.accuracy.isFinite &&
       position.accuracy >= 0 &&
-      position.accuracy <= 100 &&
+      position.accuracy <= maxAccuracy &&
       DateTime.now().difference(position.timestamp).abs() <= maxAge;
 
   Future<CapturedLocation?> _capture() async {

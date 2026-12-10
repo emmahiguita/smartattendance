@@ -32,7 +32,7 @@ class SettingsLegalInfoCard extends StatelessWidget {
           icon: CupertinoIcons.info_circle_fill,
           accentColor: const Color(0xFF007AFF),
           title: 'Acerca de ${AppConfig.appName}',
-          subtitle: 'v$appVersion · dev emm ai',
+          subtitle: 'Versión $appVersion',
           trailing: const SettingsChevron(),
           onTap: () => showAppInfoModal(context),
         ),

@@ -1,15 +1,20 @@
+// ============================================================================
+// ARCHIVO: status_states_view.dart
+// QUÉ HACE: Componentes reutilizables para estados operacionales: Loading,
+//           Empty y Success, además de re-exportar Error y Unauthorized.
+// PARA QUÉ SIRVE: Unifica la retroalimentación visual y accesible en pantallas.
+// CÓMO FUNCIONA: Widgets sin estado + `AppSuccessCheck` con `AnimationController`
+//                liberado en `dispose()`.
+// POR QUÉ: Aplica SRP y cumple límite estricto < 199 líneas físicas.
+// ============================================================================
+
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 
-/// ============================================================================
-/// COMPONENTES DE ESTADOS: StatusStatesView
-/// ============================================================================
-/// Componentes reutilizables para representar de forma consistente y accesible
-/// los estados operacionales: Loading, Empty, Success, Error, Offline, Disabled,
-/// Pending y Unauthorized.
+export 'status_states_error.dart';
 
-/// Estado de Carga (Loading)
+/// Estado de Carga (`Loading`) centrado y accesible.
 class AppLoadingState extends StatelessWidget {
   final String message;
   const AppLoadingState({super.key, this.message = 'Cargando información…'});
@@ -40,7 +45,7 @@ class AppLoadingState extends StatelessWidget {
   }
 }
 
-/// Estado Vacío (Empty)
+/// Estado Vacío (`Empty`) con acción opcional accesible (>= 48dp).
 class AppEmptyState extends StatelessWidget {
   final String title;
   final String message;
@@ -103,7 +108,7 @@ class AppEmptyState extends StatelessWidget {
   }
 }
 
-/// Estado de Éxito (Success) con check animado sobrio (300–450 ms)
+/// Estado de Éxito (`Success`) con check animado sobrio.
 class AppSuccessCheck extends StatefulWidget {
   final String message;
   final VoidCallback? onDone;
@@ -167,114 +172,6 @@ class _AppSuccessCheckState extends State<AppSuccessCheck>
             textAlign: TextAlign.center,
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Estado de Error con transición sobria
-class AppErrorState extends StatelessWidget {
-  final String title;
-  final String message;
-  final VoidCallback? onRetry;
-
-  const AppErrorState({
-    super.key,
-    this.title = 'No se pudo completar la operación',
-    required this.message,
-    this.onRetry,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppDesignTokens.space24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: AppColors.systemRed.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.error_outline_rounded,
-                  size: 28, color: AppColors.systemRed),
-            ),
-            const SizedBox(height: AppDesignTokens.space16),
-            Text(
-              title,
-              style: AppDesignTokens.title(color: context.cTextPrimary, fontSize: 17),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              message,
-              style: TextStyle(color: context.cTextSecondary, fontSize: 13.5),
-              textAlign: TextAlign.center,
-            ),
-            if (onRetry != null) ...[
-              const SizedBox(height: AppDesignTokens.space16),
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(120, AppDesignTokens.minTouchTargetSize),
-                ),
-                onPressed: onRetry,
-                icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: const Text('Reintentar'),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Estado No Autorizado (Unauthorized)
-class AppUnauthorizedState extends StatelessWidget {
-  final String message;
-  final VoidCallback? onAction;
-
-  const AppUnauthorizedState({
-    super.key,
-    this.message = 'No tienes permisos asignados para acceder a esta sección.',
-    this.onAction,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppDesignTokens.space24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(
-                color: AppColors.systemOrange.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.lock_outline_rounded,
-                  size: 28, color: AppColors.systemOrange),
-            ),
-            const SizedBox(height: AppDesignTokens.space16),
-            Text(
-              'Acceso restringido',
-              style: AppDesignTokens.title(color: context.cTextPrimary, fontSize: 17),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              message,
-              style: TextStyle(color: context.cTextSecondary, fontSize: 13.5),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
       ),
     );
   }

@@ -44,51 +44,49 @@ abstract final class SettingsLegalContent {
   /// Construye la especificación oficial de Términos de Servicio.
   static LegalDocumentSpec termsOfService() => const LegalDocumentSpec(
         title: 'Términos de Servicio',
-        subtitle: '${AppConfig.appName} v${AppConfig.appVersion} · Licencia Privada',
-        actionLabel: 'Entendido y Aceptar',
+        subtitle: '${AppConfig.appName} v${AppConfig.appVersion} · Condiciones de Uso',
+        actionLabel: 'Entendido',
         clauses: [
           LegalClause(
             number: '1',
             title: 'Titularidad y Propiedad Intelectual',
             body:
-                '${AppConfig.appName} es un software de propiedad exclusiva de '
-                'Emmanuel Higuita (dev emm ai), protegido bajo leyes de derechos '
-                'de autor y propiedad intelectual. Queda prohibida su '
-                'descompilación, ingeniería inversa, copia o distribución no '
-                'autorizada.',
+                '${AppConfig.appName} es un software propietario protegido bajo '
+                'leyes de derechos de autor y propiedad intelectual. Queda '
+                'prohibida su descompilación, ingeniería inversa, copia o '
+                'distribución no autorizada.',
           ),
           LegalClause(
             number: '2',
-            title: 'Licencia de Uso Institucional',
+            title: 'Licencia de Uso Corporativo',
             body:
                 'Se concede a la organización licenciataria una licencia de uso '
-                'corporativo en ${AppConfig.companyName} para el control de '
-                'jornada laboral, geocercas satelitales y gestión operativa de '
-                'cuadrillas.',
+                'corporativo para el control de jornada laboral, validación de '
+                'geocercas y gestión operativa de cuadrillas.',
           ),
           LegalClause(
             number: '3',
             title: 'Uso Personal e Intransferible',
             body:
-                'Cada colaborador es responsable de la veracidad y custodia de '
-                'su credencial biométrica. La marcación de asistencia debe ser '
-                'realizada de forma presencial y personal en los puntos '
-                'asignados.',
+                'Cada colaborador es responsable de la custodia de sus '
+                'credenciales de acceso. La marcación de asistencia debe '
+                'realizarse de forma presencial y personal en las zonas y '
+                'horarios asignados.',
           ),
           LegalClause(
             number: '4',
-            title: 'Arquitectura Local-First y Disponibilidad',
+            title: 'Disponibilidad y Modo Offline',
             body:
-                'El sistema almacena registros de manera inmutable en base de '
-                'datos local cifrada (SQLite Seguro). La operación continuará '
-                'sin interrupciones aun ante desconexión de red.',
+                'Ante ausencia de conectividad, las marcaciones se almacenan de '
+                'forma protegida en el dispositivo y se sincronizan de manera '
+                'segura con el servidor institucional al restablecerse la red.',
           ),
           LegalClause(
             number: '5',
             title: 'Jurisdicción y Vigencia',
             body:
-                'Los presentes términos se rigen bajo las leyes de la República '
-                'de Colombia. Año 2026.',
+                'Los presentes términos se rigen bajo las leyes vigentes de la '
+                'República de Colombia. Año ${AppConfig.appYear}.',
           ),
         ],
       );
@@ -97,49 +95,52 @@ abstract final class SettingsLegalContent {
   static LegalDocumentSpec privacyPolicy() => const LegalDocumentSpec(
         title: 'Política de Privacidad',
         subtitle: 'Protección de Datos Personales · Ley 1581 de 2012',
-        actionLabel: 'Cerrar Política',
+        actionLabel: 'Cerrar',
         clauses: [
           LegalClause(
             number: '1',
             title: 'Responsable del Tratamiento',
             body:
-                'La plataforma ${AppConfig.appName} y la organización autorizada '
-                'tratan los datos del personal en cumplimiento de la Ley 1581 de '
-                '2012 y normas de Habeas Data.',
+                'La organización empleadora autorizada es la responsable del '
+                'tratamiento de los datos personales del personal en '
+                'cumplimiento de la Ley 1581 de 2012 y el Decreto 1377 de 2013.',
           ),
           LegalClause(
             number: '2',
-            title: 'Finalidad Exclusiva Laboral',
+            title: 'Datos Recolectados y Finalidad Laboral',
             body:
-                'La información de documento, nombre, foto biométrica y '
-                'coordenadas se recopila estrictamente para el registro de '
-                'asistencia, liquidación de jornada y horas extras.',
+                'Se recopilan datos de identificación (nombre, cédula, cargo), '
+                'fotografía facial de marcación y coordenadas GPS, con la '
+                'finalidad exclusiva de controlar la asistencia, validar la '
+                'presencia en sitio y liquidar jornada y horas extras.',
           ),
           LegalClause(
             number: '3',
-            title: 'Privacidad de Biometría Facial',
+            title: 'Datos Biométricos Sensibles',
             body:
-                'La fotografía de marcación se procesa localmente en el '
-                'dispositivo para verificar liveness e identidad. No se '
-                'comercializa, comparte ni transfiere a bases de datos '
-                'comerciales de terceros.',
+                'La fotografía facial capturada constituye un dato biométrico '
+                'sensible. Se valida en el dispositivo y se transmite de forma '
+                'segura al servidor institucional autorizado únicamente para '
+                'auditoría laboral. No se vende ni comparte con terceros.',
           ),
           LegalClause(
             number: '4',
-            title: 'Geolocalización Just-in-Time (Cero Rastreo Pasivo)',
+            title: 'Geolocalización Puntual (Sin Rastreo Continuo)',
             body:
-                'El sensor GPS se consulta únicamente durante la fracción de '
-                'segundo que toma validar la marcación en la geocerca. '
-                'BuenTiempo no realiza rastreo en segundo plano ni invasión a '
-                'la intimidad.',
+                'La ubicación GPS se consulta únicamente en el instante de '
+                'realizar una marcación o validar la geocerca asignada. '
+                '${AppConfig.appName} no realiza rastreo continuo en segundo '
+                'plano fuera de la operación autorizada.',
           ),
           LegalClause(
             number: '5',
-            title: 'Canales de Atención y Derechos ARCO',
+            title: 'Conservación y Derechos ARCO',
             body:
-                'Para consultar, actualizar o solicitar rectificación de datos, '
-                'el titular puede contactar a: eememeai@gmail.com o a través '
-                'del canal oficial de WhatsApp +57 320 352 7283.',
+                'Los registros se conservan durante el tiempo exigido por la '
+                'normativa laboral vigente. Para consultar, actualizar, '
+                'rectificar o suprimir sus datos, el titular debe dirigirse al '
+                'área de Talento Humano o al Oficial de Privacidad de su '
+                'organización.',
           ),
         ],
       );

@@ -56,13 +56,17 @@ class HomeScheduleCard extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'Horario asignado',
-                      style: TextStyle(
-                        fontSize: 13.2,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.2,
-                        color: primaryTxt,
+                    Flexible(
+                      child: Text(
+                        'Horario asignado',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13.2,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.2,
+                          color: primaryTxt,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -73,6 +77,7 @@ class HomeScheduleCard extends StatelessWidget {
                             : '${value.shiftName ?? 'Jornada'} · ${value.timeWindowFormattedDual}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.end,
                         style: TextStyle(
                           fontSize: 12.0,
                           fontWeight: FontWeight.w700,

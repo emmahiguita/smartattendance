@@ -37,7 +37,7 @@ class RoyalBlueWavePainter extends CustomPainter {
     canvas.drawPath(
       secondaryWave.shift(const Offset(0, 4)),
       Paint()
-        ..color = const Color(0xFF003B8E).withValues(alpha: 0.16)
+        ..color = const Color(0xFF1D64C2).withValues(alpha: 0.16)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
     );
 
@@ -48,16 +48,16 @@ class RoyalBlueWavePainter extends CustomPainter {
           begin: Alignment.centerLeft,
           end: Alignment.topRight,
           colors: [
-            Color(0xFF003885),
-            Color(0xFF0052B8),
-            Color(0xFF0066DD),
-            Color(0xFF1A78F2),
+            Color(0xFF1E6AD4),
+            Color(0xFF2B7DE0),
+            Color(0xFF3B82F6),
+            Color(0xFF60A5FA),
           ],
           stops: [0.0, 0.45, 0.80, 1.0],
         ).createShader(topRect),
     );
 
-    // 2. Ola azul real profunda principal (sin trazos ni bordes que desorienten)
+    // 2. Ola azul real luminosa principal (sin trazos ni bordes que desorienten)
     final primaryWave = Path()
       ..moveTo(0, topOverhang)
       ..lineTo(w, topOverhang)
@@ -73,10 +73,10 @@ class RoyalBlueWavePainter extends CustomPainter {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color(0xFF011638),
-            Color(0xFF002868),
-            Color(0xFF003F94),
-            Color(0xFF0055C4),
+            Color(0xFF0F4C9C),
+            Color(0xFF1D64C2),
+            Color(0xFF2B7DE0),
+            Color(0xFF3B82F6),
           ],
           stops: [0.0, 0.38, 0.75, 1.0],
         ).createShader(topRect),
@@ -135,10 +135,10 @@ class RoyalBlueBottomWavePainter extends CustomPainter {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color(0xFF011638),
-            Color(0xFF002868),
-            Color(0xFF003F94),
-            Color(0xFF0052B8),
+            Color(0xFF0F4C9C),
+            Color(0xFF1D64C2),
+            Color(0xFF2B7DE0),
+            Color(0xFF3B82F6),
           ],
         ).createShader(rect),
     );

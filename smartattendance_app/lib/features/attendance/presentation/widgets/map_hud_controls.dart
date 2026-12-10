@@ -1,20 +1,23 @@
 // ============================================================================
 // ARCHIVO: map_hud_controls.dart
-// QUÉ HACE: Controles superpuestos (HUD) con efecto Liquid Glass claro/adaptativo
-//           para el visor cartográfico GPS y selector de planos 3D/2D.
-// CÓMO FUNCIONA: Renderiza `MapTopHudBar` (perspectiva 3D/35°/2D, plano y tráfico),
-//                `MapBottomHudBar` (zoom, centrado y seguimiento) y
-//                `MapEmptySignalState` sin spinner infinito.
-// POR QUÉ: Cumple SRP (< 190 líneas) y unifica el diseño claro profesional.
+// QUÉ HACE: Controles superpuestos superior (`MapTopHudBar`) e inferior
+//           (`MapBottomHudBar`) para el visor cartográfico GPS.
+// PARA QUÉ SIRVE: Expone perspectiva 3D/35°/2D, estilo, tráfico, zoom y foco.
+// CÓMO FUNCIONA: Compone `MapHudGlassPill` y `MapHudIconButton` sin bloquear
+//                gestos sobre el mapa subyacente.
+// POR QUÉ: Cumple SRP y límite estricto < 199 líneas físicas.
 // ============================================================================
 
-import 'dart:ui';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import 'map_hud_glass_pill.dart';
 import 'map_sonar_layer.dart';
 
+export 'map_hud_glass_pill.dart' show MapEmptySignalState;
+
+/// Barra superior HUD con coordenadas GPS, perspectiva 3D, estilo y tráfico.
 class MapTopHudBar extends StatelessWidget {
   const MapTopHudBar({
     super.key,
@@ -48,13 +51,16 @@ class MapTopHudBar extends StatelessWidget {
   }) =>
       GestureDetector(
         onTap: onTap,
-        child: _HudGlassPill(
+        child: MapHudGlassPill(
           isDark: isDark,
           color: active ? activeColor : null,
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(icon, size: 12.5, color: active ? Colors.white : fg),
             const SizedBox(width: 4),
-            Text(label, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: active ? Colors.white : fg)),
+            Text(
+              label,
+              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: active ? Colors.white : fg),
+            ),
           ]),
         ),
       );
@@ -66,7 +72,7 @@ class MapTopHudBar extends StatelessWidget {
     final dotColor = hasFix ? const Color(0xFF16A34A) : AppColors.systemOrange;
     return Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
       Flexible(
-        child: _HudGlassPill(
+        child: MapHudGlassPill(
           isDark: isDark,
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Container(width: 7, height: 7, decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle)),
@@ -85,39 +91,43 @@ class MapTopHudBar extends StatelessWidget {
       Row(mainAxisSize: MainAxisSize.min, children: [
         if (onTogglePitch != null) ...[
           _chip(
-              icon: is3DActive ? CupertinoIcons.cube_fill : CupertinoIcons.view_2d,
-              label: pitchLabel,
-              active: is3DActive,
-              activeColor: const Color(0xFF007782),
-              isDark: isDark,
-              fg: fg,
-              onTap: onTogglePitch!),
+            icon: is3DActive ? CupertinoIcons.cube_fill : CupertinoIcons.view_2d,
+            label: pitchLabel,
+            active: is3DActive,
+            activeColor: const Color(0xFF007782),
+            isDark: isDark,
+            fg: fg,
+            onTap: onTogglePitch!,
+          ),
           const SizedBox(width: 6),
         ],
         _chip(
-            icon: selectedStyle.icon,
-            label: selectedStyle.label,
-            active: selectedStyle != MapCartoStyle.streets,
-            activeColor: const Color(0xFF0284C7),
-            isDark: isDark,
-            fg: fg,
-            onTap: onCycleStyle),
+          icon: selectedStyle.icon,
+          label: selectedStyle.label,
+          active: selectedStyle != MapCartoStyle.streets,
+          activeColor: const Color(0xFF0284C7),
+          isDark: isDark,
+          fg: fg,
+          onTap: onCycleStyle,
+        ),
         if (onToggleTraffic != null) ...[
           const SizedBox(width: 6),
           _chip(
-              icon: CupertinoIcons.car_detailed,
-              label: 'Tráfico',
-              active: trafficEnabled,
-              activeColor: const Color(0xFF047857),
-              isDark: isDark,
-              fg: fg,
-              onTap: onToggleTraffic!),
+            icon: CupertinoIcons.car_detailed,
+            label: 'Tráfico',
+            active: trafficEnabled,
+            activeColor: const Color(0xFF047857),
+            isDark: isDark,
+            fg: fg,
+            onTap: onToggleTraffic!,
+          ),
         ],
       ]),
     ]);
   }
 }
 
+/// Barra inferior HUD con modo seguimiento, zoom +/- y recentrado GPS.
 class MapBottomHudBar extends StatelessWidget {
   const MapBottomHudBar({
     super.key,
@@ -142,7 +152,7 @@ class MapBottomHudBar extends StatelessWidget {
     return Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
       GestureDetector(
         onTap: onExpand,
-        child: _HudGlassPill(
+        child: MapHudGlassPill(
           isDark: isDark,
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(expandIcon, size: 13.5, color: isFollowing ? const Color(0xFF007782) : fg),
@@ -152,11 +162,11 @@ class MapBottomHudBar extends StatelessWidget {
         ),
       ),
       Row(mainAxisSize: MainAxisSize.min, children: [
-        _HudIconBtn(icon: CupertinoIcons.minus, isDark: isDark, color: fg, onTap: onZoomOut),
+        MapHudIconButton(icon: CupertinoIcons.minus, isDark: isDark, color: fg, onTap: onZoomOut),
         const SizedBox(width: 6),
-        _HudIconBtn(icon: CupertinoIcons.plus, isDark: isDark, color: fg, onTap: onZoomIn),
+        MapHudIconButton(icon: CupertinoIcons.plus, isDark: isDark, color: fg, onTap: onZoomIn),
         const SizedBox(width: 6),
-        _HudIconBtn(
+        MapHudIconButton(
           icon: isFollowing ? CupertinoIcons.location_fill : CupertinoIcons.location,
           isDark: isDark,
           color: isFollowing ? const Color(0xFF0284C7) : fg,
@@ -165,83 +175,4 @@ class MapBottomHudBar extends StatelessWidget {
       ]),
     ]);
   }
-}
-
-class MapEmptySignalState extends StatelessWidget {
-  const MapEmptySignalState({super.key, required this.height, required this.isLoading, this.onRetry});
-  final double height;
-  final bool isLoading;
-  final VoidCallback? onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = context.isDark;
-    return Container(
-      height: height,
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF141C2B) : const Color(0xFFF1F5F9),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: context.cBorder, width: 0.8),
-      ),
-      child: Center(
-        child: isLoading
-            ? Column(mainAxisSize: MainAxisSize.min, children: [
-                const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.2, color: AppColors.primary)),
-                const SizedBox(height: 8),
-                Text('Obteniendo señal GPS del dispositivo…',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.cTextSecondary)),
-              ])
-            : Column(mainAxisSize: MainAxisSize.min, children: [
-                Icon(CupertinoIcons.location_slash_fill, size: 26, color: AppColors.systemOrange.withValues(alpha: 0.85)),
-                const SizedBox(height: 6),
-                Text('Señal GPS no disponible en este momento',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.cTextPrimary)),
-                if (onRetry != null)
-                  TextButton.icon(
-                    onPressed: onRetry,
-                    icon: const Icon(CupertinoIcons.refresh, size: 15),
-                    label: const Text('Activar y reintentar GPS', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
-                  ),
-              ]),
-      ),
-    );
-  }
-}
-
-class _HudGlassPill extends StatelessWidget {
-  const _HudGlassPill({required this.child, required this.isDark, this.color});
-  final Widget child;
-  final bool isDark;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) => ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: color ?? (isDark ? const Color(0xFF0F172A).withValues(alpha: 0.86) : Colors.white.withValues(alpha: 0.94)),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: isDark ? Colors.white.withValues(alpha: 0.16) : Colors.black.withValues(alpha: 0.08), width: 0.8),
-              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: isDark ? 0.28 : 0.08), blurRadius: 8, offset: const Offset(0, 2))],
-            ),
-            child: child,
-          ),
-        ),
-      );
-}
-
-class _HudIconBtn extends StatelessWidget {
-  const _HudIconBtn({required this.icon, required this.onTap, required this.isDark, required this.color});
-  final IconData icon;
-  final VoidCallback onTap;
-  final bool isDark;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => GestureDetector(onTap: onTap, child: _HudGlassPill(isDark: isDark, child: Icon(icon, size: 15, color: color)));
 }

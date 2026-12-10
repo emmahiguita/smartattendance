@@ -14,7 +14,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sqflite/sqflite.dart';
 import '../../../../core/auth/session_controller.dart';
+import '../../../photo_attendance/domain/mark_sequence.dart';
 import '../../../photo_attendance/domain/photo_record.dart';
+import '../../../photo_attendance/domain/work_schedule.dart';
 import '../../../photo_attendance/presentation/local_providers.dart';
 import '../../../photo_attendance/presentation/photo_capture_screen.dart';
 
@@ -61,12 +63,36 @@ Future<void> launchHomeMark(
 
     if (!context.mounted) return;
     if (target != null) {
+      final desired = type ?? 'entrada';
+      final today = ColombiaClock.day(DateTime.now().toUtc());
+      final lastType =
+          target.lastWorkDate == today ? (target.lastMark ?? '') : '';
+      MarkSequence.validate(lastType, desired);
+      // Exige permiso explícito del supervisor (turno + ventana activa) antes
+      // de abrir cámara cuando un operador intenta iniciar su jornada.
+      if (desired == 'entrada' && !actor.isAdmin) {
+        final schedule = target.schedule;
+        if (schedule == null ||
+            schedule.markStartMinute == null ||
+            schedule.markEndMinute == null) {
+          throw const FormatException(
+            'Tu supervisor aún no te ha habilitado un turno con ventana horaria para marcar entrada.',
+          );
+        }
+        if (!schedule.isTimeWithinMarkWindow(
+            ColombiaClock.wall(DateTime.now().toUtc()))) {
+          throw FormatException(
+            'Fuera del rango horario permitido para marcar entrada (${schedule.markWindowFormatted}). Consulta con tu supervisor.',
+          );
+        }
+      }
+      if (!context.mounted) return;
       await Navigator.push<void>(
         context,
         MaterialPageRoute(
           builder: (_) => PhotoCaptureScreen(
             worker: target!,
-            initialType: type ?? 'entrada',
+            initialType: desired,
           ),
         ),
       );
@@ -81,8 +107,9 @@ Future<void> launchHomeMark(
     }
   } catch (error) {
     if (context.mounted) {
+      final msg = error is FormatException ? error.message : 'No se pudo abrir el registro: $error';
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('No se pudo abrir el registro: $error')),
+        SnackBar(content: Text(msg), behavior: SnackBarBehavior.floating),
       );
     }
   }

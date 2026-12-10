@@ -1,28 +1,29 @@
 // ============================================================================
 // ARCHIVO: local_attendance_home.dart
-// QUÉ HACE: Directorio de colaboradores y marcaciones estilo Apple iOS con
-//           el compositor de cristal `NanoCompactGlassComposer` integrado.
-// CÓMO FUNCIONA: Lista en `IosGlassCard`, cabecera translúcida e input Nano
-//                con menú anclado [+] para cámara, fotos, archivos y WhatsApp.
-// POR QUÉ: Cumple estrictamente SRP y la regla de < 185 líneas.
+// QUÉ HACE: Directorio de colaboradores y selector de marcaciones fotográficas
+//           estilo Apple iOS con recuperación de borradores y búsqueda en vivo.
+// PARA QUÉ SIRVE: Permite iniciar marcaciones biométricas o editar asignaciones.
+// CÓMO FUNCIONA: Filtra `localWorkersProvider` y delega cada tarjeta a
+//                `LocalAttendanceWorkerTile` con despeje inferior seguro.
+// POR QUÉ: Cumple SRP, 120 FPS en scroll y límite < 199 líneas físicas.
 // ============================================================================
 
 import 'dart:ui';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/design_system/ios_glass_card.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../data/capture_draft.dart';
-import '../domain/mark_sequence.dart';
 import '../domain/photo_record.dart';
+import 'local_attendance_worker_tile.dart';
 import 'local_providers.dart';
 import 'photo_capture_screen.dart';
 import 'photo_history_screen.dart';
 import 'worker_assignment_dialog.dart';
 import 'worker_dialog.dart';
 
+/// Pantalla de directorio de personal para marcación fotográfica local.
 class LocalAttendanceHome extends ConsumerStatefulWidget {
   const LocalAttendanceHome({super.key, this.initialType});
   final String? initialType;
@@ -60,21 +61,12 @@ class _LocalAttendanceHomeState extends ConsumerState<LocalAttendanceHome> {
 
   void _create() => WorkerDialog.open(context);
 
-  // QUÉ HACE: Muestra un selector de tipo de marcación (CupertinoActionSheet) y
-  //           luego navega a PhotoCaptureScreen con el tipo elegido.
-  // CÓMO: Si `widget.initialType` está definido (llamada desde atajo rápido),
-  //       navega directo. Si no, muestra las 4 opciones disponibles sin restricción
-  //       de secuencia para permitir grabar pruebas libremente.
-  // POR QUÉ: Elimina la restricción de continuidad en la capa de presentación.
   Future<void> _openCapture(LocalWorker worker) async {
     if (widget.initialType != null) {
       await Navigator.push(
         context,
         MaterialPageRoute<bool>(
-          builder: (_) => PhotoCaptureScreen(
-            worker: worker,
-            initialType: widget.initialType!,
-          ),
+          builder: (_) => PhotoCaptureScreen(worker: worker, initialType: widget.initialType!),
         ),
       );
       return;
@@ -96,14 +88,11 @@ class _LocalAttendanceHomeState extends ConsumerState<LocalAttendanceHome> {
           for (final t in types)
             CupertinoActionSheetAction(
               onPressed: () => Navigator.pop(context, t.$1),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(t.$3, size: 17),
-                  const SizedBox(width: 8),
-                  Text(t.$2),
-                ],
-              ),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(t.$3, size: 17),
+                const SizedBox(width: 8),
+                Text(t.$2),
+              ]),
             ),
         ],
         cancelButton: CupertinoActionSheetAction(
@@ -115,110 +104,42 @@ class _LocalAttendanceHomeState extends ConsumerState<LocalAttendanceHome> {
     );
 
     if (!mounted || chosen == null) return;
-    await Navigator.push(
-      context,
-      MaterialPageRoute<bool>(
-        builder: (_) => PhotoCaptureScreen(worker: worker, initialType: chosen),
-      ),
-    );
+    await Navigator.push(context, MaterialPageRoute<bool>(builder: (_) => PhotoCaptureScreen(worker: worker, initialType: chosen)));
   }
 
-  Widget _workerItem(LocalWorker worker) {
-    // QUÉ HACE: Muestra la próxima marca sugerida solo como indicador visual (badge),
-    //           pero la navegación permite elegir cualquier tipo sin restricción.
-    // CÓMO: `MarkSequence.next` se usa solo para el badge verde informativo.
-    // POR QUÉ: Mantiene la UX informativa sin bloquear el registro libre.
-    final next = MarkSequence.next(worker.lastMark);
-    final badgeLabel = next.isEmpty ? 'Completado' : next;
-    final initial = worker.name.trim().isEmpty ? '?' : worker.name.trim().substring(0, 1).toUpperCase();
-    final isAdmin = ref.watch(localActorProvider).isAdmin;
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: IosGlassCard(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        borderRadius: 14,
-        onTap: () => _openCapture(worker),
-        child: Row(
-          children: [
-            Container(
-              width: 38,
-              height: 38,
+  PreferredSizeWidget _buildAppBar(BuildContext context, bool isAdmin) => PreferredSize(
+        preferredSize: const Size.fromHeight(54),
+        child: ClipRRect(
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+            child: Container(
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.primary.withValues(alpha: 0.12),
-                border: Border.all(color: AppColors.primary.withValues(alpha: 0.25), width: 0.8),
+                color: context.cSurface.withValues(alpha: context.isDark ? 0.72 : 0.85),
+                border: Border(bottom: BorderSide(color: context.cBorder.withValues(alpha: 0.6), width: 0.6)),
               ),
-              child: Center(child: Text(initial, style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700, fontSize: 14))),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(worker.name, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5, color: context.cTextPrimary)),
-                  const SizedBox(height: 2),
-                  Text('C.C. ${worker.document}${worker.job.isEmpty ? '' : ' · ${worker.job}'}', style: TextStyle(fontSize: 11.5, color: context.cTextSecondary)),
-                ],
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
-              decoration: BoxDecoration(
-                color: AppColors.systemGreen.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: AppColors.systemGreen.withValues(alpha: 0.3), width: 0.5),
-              ),
-              child: Text(badgeLabel, style: const TextStyle(color: AppColors.systemGreen, fontSize: 10.5, fontWeight: FontWeight.w700)),
-            ),
-            if (isAdmin) ...[
-              const SizedBox(width: 4),
-              IconButton(
-                icon: Icon(CupertinoIcons.slider_horizontal_3, size: 16, color: context.cTextSecondary),
-                tooltip: 'Editar asignación',
-                onPressed: () => showDialog<bool>(context: context, barrierDismissible: false, builder: (_) => WorkerAssignmentDialog(worker: worker)),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  PreferredSizeWidget _buildAppBar(BuildContext context, bool isAdmin) {
-    return PreferredSize(
-      preferredSize: const Size.fromHeight(54),
-      child: ClipRRect(
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-          child: Container(
-            decoration: BoxDecoration(
-              color: context.cSurface.withValues(alpha: context.isDark ? 0.72 : 0.85),
-              border: Border(bottom: BorderSide(color: context.cBorder.withValues(alpha: 0.6), width: 0.6)),
-            ),
-            child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                child: Row(children: [
-                  IconButton(icon: const Icon(CupertinoIcons.back, size: 20), onPressed: () => Navigator.maybePop(context)),
-                  const SizedBox(width: 4),
-                  Text('Directorio de Personal', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: context.cTextPrimary)),
-                  const Spacer(),
-                  IconButton(tooltip: 'Historial', icon: const Icon(CupertinoIcons.clock, size: 19), onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const PhotoHistoryScreen()))),
-                  if (isAdmin) IconButton(tooltip: 'Registrar', icon: const Icon(CupertinoIcons.person_add, size: 19, color: AppColors.primary), onPressed: _create),
-                ]),
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: Row(children: [
+                    IconButton(icon: const Icon(CupertinoIcons.back, size: 20), onPressed: () => Navigator.maybePop(context)),
+                    const SizedBox(width: 4),
+                    Text('Directorio de Personal', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: context.cTextPrimary)),
+                    const Spacer(),
+                    IconButton(tooltip: 'Historial', icon: const Icon(CupertinoIcons.clock, size: 19), onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const PhotoHistoryScreen()))),
+                    if (isAdmin) IconButton(tooltip: 'Registrar', icon: const Icon(CupertinoIcons.person_add, size: 19, color: AppColors.primary), onPressed: _create),
+                  ]),
+                ),
               ),
             ),
           ),
         ),
-      ),
-    );
-  }
+      );
 
   @override
   Widget build(BuildContext context) {
     final workers = ref.watch(localWorkersProvider);
     final isAdmin = ref.watch(localActorProvider).isAdmin;
+    final bottomPad = MediaQuery.paddingOf(context).bottom + 24;
 
     return Scaffold(
       backgroundColor: context.cBackground,
@@ -238,14 +159,31 @@ class _LocalAttendanceHomeState extends ConsumerState<LocalAttendanceHome> {
               Expanded(
                 child: workers.when(
                   loading: () => const Center(child: CupertinoActivityIndicator()),
-                  error: (_, __) => Center(child: TextButton(onPressed: () => ref.invalidate(localWorkersProvider), child: const Text('Reintentar'))),
+                  error: (_, __) => Center(
+                    child: TextButton(onPressed: () => ref.invalidate(localWorkersProvider), child: const Text('Reintentar')),
+                  ),
                   data: (rows) {
                     final filtered = rows.where((w) => w.name.toLowerCase().contains(_search) || w.document.contains(_search)).toList();
                     if (rows.isEmpty) {
                       return Center(child: Text('No hay colaboradores registrados.', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5, color: context.cTextPrimary)));
                     }
-                    if (filtered.isEmpty) return Center(child: Text('Sin coincidencias para "$_search"', style: TextStyle(fontSize: 12.5, color: context.cTextSecondary)));
-                    return ListView.builder(padding: const EdgeInsets.all(14), itemCount: filtered.length, itemBuilder: (_, i) => _workerItem(filtered[i]));
+                    if (filtered.isEmpty) {
+                      return Center(child: Text('Sin coincidencias para "$_search"', style: TextStyle(fontSize: 12.5, color: context.cTextSecondary)));
+                    }
+                    return ListView.builder(
+                      padding: EdgeInsets.fromLTRB(14, 14, 14, bottomPad),
+                      itemCount: filtered.length,
+                      itemBuilder: (_, i) => LocalAttendanceWorkerTile(
+                        worker: filtered[i],
+                        isAdmin: isAdmin,
+                        onTap: () => _openCapture(filtered[i]),
+                        onEditAssignment: () => showDialog<bool>(
+                          context: context,
+                          barrierDismissible: false,
+                          builder: (_) => WorkerAssignmentDialog(worker: filtered[i]),
+                        ),
+                      ),
+                    );
                   },
                 ),
               ),

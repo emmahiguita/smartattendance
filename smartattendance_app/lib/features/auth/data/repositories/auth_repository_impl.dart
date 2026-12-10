@@ -51,15 +51,11 @@ final class AuthRepositoryImpl implements AuthRepository {
     final cleanPassword = (password ?? '').trim();
     final generation = _tokens.generation;
 
-    if (isOffline) {
-      AppLogger.info('Offline mode: validando credenciales en SQLite local');
-      return _localLogin(cleanCedula, cleanPassword, generation);
-    }
-
+    if (isOffline) return _localLogin(cleanCedula, cleanPassword, generation);
     try {
       final (token, refreshToken, userModel) = await _remote
           .loginByCedula(cleanCedula, password: cleanPassword.isEmpty ? null : cleanPassword)
-          .timeout(const Duration(seconds: 3));
+          .timeout(const Duration(milliseconds: 1500));
       return _persistSession(token, refreshToken, userModel, generation, serverUrl: _remote.serverUrl);
     } catch (e) {
       if (_isTransportFailure(e) || e is TimeoutException) {
@@ -90,13 +86,10 @@ final class AuthRepositoryImpl implements AuthRepository {
     final cause = e is AppException ? e.originalError : e;
     if (cause is TimeoutException) return true;
     if (cause is DioException) {
-      if (cause.response == null &&
-          const {
-            DioExceptionType.connectionTimeout,
-            DioExceptionType.sendTimeout,
-            DioExceptionType.receiveTimeout,
-            DioExceptionType.connectionError,
-          }.contains(cause.type)) {
+      if (cause.response == null && const {
+        DioExceptionType.connectionTimeout, DioExceptionType.sendTimeout,
+        DioExceptionType.receiveTimeout, DioExceptionType.connectionError,
+      }.contains(cause.type)) {
         return true;
       }
       final code = cause.response?.statusCode;
@@ -118,26 +111,15 @@ final class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<(String token, UserEntity user)> register({
-    required String nombre,
-    required String apellido,
-    required String cedula,
-    required String correo,
-    required String password,
-    String? telefono,
-    String? cargo,
-    String? fechaNacimiento,
+    required String nombre, required String apellido, required String cedula,
+    required String correo, required String password, String? telefono,
+    String? cargo, String? fechaNacimiento,
   }) async {
     final generation = _tokens.generation;
     try {
       final (token, refreshToken, userModel) = await _remote.register(
-        nombre: nombre,
-        apellido: apellido,
-        cedula: cedula,
-        correo: correo,
-        password: password,
-        telefono: telefono,
-        cargo: cargo,
-        fechaNacimiento: fechaNacimiento,
+        nombre: nombre, apellido: apellido, cedula: cedula, correo: correo,
+        password: password, telefono: telefono, cargo: cargo, fechaNacimiento: fechaNacimiento,
       );
       return _persistSession(token, refreshToken, userModel, generation, serverUrl: _remote.serverUrl);
     } catch (e) {
@@ -175,37 +157,26 @@ final class AuthRepositoryImpl implements AuthRepository {
           throw AuthException(message: 'El inicio de sesión ya no está activo.');
         }
         _tokens.clear();
-        final generation = _tokens.generation;
         final user = userModel.toEntity();
-        await Future.wait([
+        _tokens
+          ..accessToken = token
+          ..refreshToken = refreshToken.isEmpty ? null : refreshToken
+          ..serverUrl = serverUrl;
+        // Persistir credenciales en segundo plano sin frenar la transición a Inicio.
+        unawaited(Future.wait([
           _storage.write(
             key: AppConfig.keyUserJson,
             value: jsonEncode({
-              'id': user.id,
-              'nombre': user.nombre,
-              'apellido': user.apellido,
-              'cedula': user.cedula,
-              'correo': user.correo,
-              'cargo': user.cargo,
-              'foto_url': user.fotoUrl,
-              'is_admin': user.isAdmin,
+              'id': user.id, 'nombre': user.nombre, 'apellido': user.apellido,
+              'cedula': user.cedula, 'correo': user.correo, 'cargo': user.cargo,
+              'telefono': user.telefono, 'direccion': user.direccion,
+              'foto_url': user.fotoUrl, 'is_admin': user.isAdmin,
             }),
           ),
           _storage.write(key: AppConfig.keyAccessToken, value: token),
           _storage.write(key: AppConfig.keyRefreshToken, value: refreshToken.isEmpty ? null : refreshToken),
           _storage.write(key: AppConfig.keySessionServer, value: serverUrl),
-          _storage.write(key: AppConfig.keyUserId, value: user.id.toString()),
-          _storage.write(key: AppConfig.keyUserCedula, value: user.cedula),
-          _storage.write(key: AppConfig.keyUserName, value: user.fullName),
-          _storage.write(key: AppConfig.keyUserRole, value: user.cargo),
-        ]);
-        if (_tokens.generation != generation) {
-          throw AuthException(message: 'El inicio de sesión ya no está activo.');
-        }
-        _tokens
-          ..accessToken = token
-          ..refreshToken = refreshToken.isEmpty ? null : refreshToken
-          ..serverUrl = serverUrl;
+        ]).catchError((_) => <void>[]));
         return (token, user);
       });
 }

@@ -1,7 +1,7 @@
 // ============================================================================
 // ARCHIVO: login_screen.dart
 // QUÉ HACE: Pantalla de inicio de sesión de BuenTiempo con fondo Liquid Glass
-//           iOS, acceso por cédula/clave y botón federado Google OAuth.
+//           iOS y acceso corporativo por cédula y contraseña.
 // PARA QUÉ SIRVE: Autentica colaboradores y administradores sin distorsión
 //                 vertical ni doble desplazamiento al abrir el teclado.
 // CÓMO FUNCIONA: Enlaza `LoginFormCard` con `LoginViewModel` y
@@ -19,7 +19,6 @@ import '../../../../core/localstore/secure_storage_provider.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../shared/widgets/app_buttons.dart';
 import '../viewmodels/login_viewmodel.dart';
 import '../widgets/admin_password_modals.dart';
 import '../widgets/login_form_card.dart';
@@ -163,13 +162,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             isLoading: loginState is LoginLoading,
                             onSubmit: _submit,
                             onForgotAdminPassword: _openAdminRecovery,
-                          ),
-                          const SizedBox(height: 14),
-                          AppButtons.googleAuth(
-                            context: context,
-                            onPressed: loginState is LoginLoading
-                                ? null
-                                : () => ref.read(loginViewModelProvider.notifier).loginWithGoogle(),
                           ),
                         ],
                       ),

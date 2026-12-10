@@ -1,26 +1,26 @@
 // ============================================================================
 // ARCHIVO: login_form_card.dart
-// QUÉ HACE: Tarjeta de formulario de acceso Liquid Glass de BuenTiempo para
+// QUÉ HACE: Formulario abierto de acceso BuenTiempo (sin tarjeta/card) para
 //           colaboradores y administradores, sin autoregistro público.
 // PARA QUÉ SIRVE: Captura cédula (CC) y contraseña, conmuta rol RBAC,
 //                 permite recordar sesión y dispara la validación del acceso.
-// CÓMO FUNCIONA: Envuelve campos en `AutofillGroup` dentro de `IosGlassCard`
-//                con acciones de teclado encadenadas (`next` -> `done`).
-// POR QUÉ: Cumple políticas de seguridad corporativa, accesibilidad (>= 48dp)
-//          y límite estricto < 199 líneas físicas.
+// CÓMO FUNCIONA: Envuelve campos en `AutofillGroup` directamente sobre el
+//                fondo Liquid Glass (`LoginGlassBackdrop`), sin contenedores
+//                tipo card ni bordes innecesarios.
+// POR QUÉ: Cumple políticas de diseño limpio sin tarjetas, accesibilidad
+//          (>= 48dp) y límite estricto < 199 líneas físicas.
 // ============================================================================
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../../../core/design_system/ios_glass_card.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/validators/input_validators.dart';
 import '../../../../shared/widgets/primary_button.dart';
 import 'login_role_toggle.dart';
 import 'remember_session_toggle.dart';
 
-/// Tarjeta Liquid Glass con campos de identificación, clave y selector de rol.
+/// Formulario abierto (sin card) con campos de identificación, clave y rol.
 class LoginFormCard extends StatelessWidget {
   const LoginFormCard({
     super.key,
@@ -56,9 +56,8 @@ class LoginFormCard extends StatelessWidget {
     final primaryColor = context.cPrimary;
     final isAdminMode = selectedRole == LoginRole.admin;
 
-    return IosGlassCard(
-      padding: const EdgeInsets.all(20),
-      borderRadius: 24,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
       child: AutofillGroup(
         child: Form(
           key: formKey,

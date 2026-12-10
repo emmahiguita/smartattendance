@@ -43,6 +43,7 @@ class PhotoCaptureScreen extends ConsumerStatefulWidget {
 
 class _PhotoCaptureScreenState extends ConsumerState<PhotoCaptureScreen> with WidgetsBindingObserver {
   CameraController? _cameraCtrl;
+  Future<AttendanceLocation>? _gpsWarmup;
   bool _isInitializingCamera = false, _busy = false, _faceOk = false;
   String? _path, _stage, _error, _coords;
   late bool _recovered;
@@ -56,6 +57,8 @@ class _PhotoCaptureScreenState extends ConsumerState<PhotoCaptureScreen> with Wi
     _path = widget.initialPath;
     _recovered = widget.initialPath != null;
     _captureId = widget.initialCaptureId ?? const Uuid().v4();
+    // Precalienta GPS real en paralelo mientras el usuario encuadra su rostro.
+    _gpsWarmup = ref.read(localLocationSourceProvider).capture()..ignore();
     if (!_recovered) _initCamera();
   }
 
@@ -84,7 +87,8 @@ class _PhotoCaptureScreenState extends ConsumerState<PhotoCaptureScreen> with Wi
       final cameras = await availableCameras();
       if (cameras.isEmpty) return;
       final front = cameras.firstWhere((c) => c.lensDirection == CameraLensDirection.front, orElse: () => cameras.first);
-      final ctrl = CameraController(front, ResolutionPreset.high, enableAudio: false, imageFormatGroup: ImageFormatGroup.jpeg);
+      // ResolutionPreset.medium acelera arranque de cámara, captura y ML Kit ~3x.
+      final ctrl = CameraController(front, ResolutionPreset.medium, enableAudio: false, imageFormatGroup: ImageFormatGroup.jpeg);
       await ctrl.initialize();
       if (!mounted) {
         await ctrl.dispose();
@@ -107,9 +111,9 @@ class _PhotoCaptureScreenState extends ConsumerState<PhotoCaptureScreen> with Wi
     try {
       await repo.prepare(widget.worker);
       setState(() => _stage = 'Obteniendo coordenadas GPS…');
-      final Future<AttendanceLocation> gpsTask = (await gpsSource.ready())
-          ? (gpsSource.capture()..ignore())
-          : Future.value(await gpsSource.capture());
+      final Future<AttendanceLocation> gpsTask =
+          _gpsWarmup ?? (gpsSource.capture()..ignore());
+      _gpsWarmup = null;
 
       if (_path == null) {
         if (_cameraCtrl == null || !_cameraCtrl!.value.isInitialized) await _initCamera();

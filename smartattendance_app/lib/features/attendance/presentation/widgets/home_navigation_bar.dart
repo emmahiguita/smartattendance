@@ -59,10 +59,7 @@ class _HomeNavigationBarState extends State<HomeNavigationBar>
   @override
   void initState() {
     super.initState();
-    _slotCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 260), value: 1.0)
-      ..addListener(() {
-        if (mounted && _dragSlot == null) setState(() {});
-      });
+    _slotCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 260), value: 1.0);
     final initial = _slotForNav(_specs(), widget.currentNav).toDouble();
     _animFromSlot = _animToSlot = initial;
     _lastHapticSlot = initial.round();
@@ -118,12 +115,6 @@ class _HomeNavigationBarState extends State<HomeNavigationBar>
   Widget build(BuildContext context) {
     final isDark = context.isDark;
     final items = _specs();
-    final slot = _currentSlot.clamp(0.0, (items.length - 1).toDouble());
-    final alignX =
-        items.length <= 1 ? 0.0 : -1.0 + (2.0 * slot / (items.length - 1));
-    final inFlight =
-        _slotCtrl.isAnimating ? math.sin(_slotCtrl.value * math.pi) : 0.0;
-    final lensScale = _dragSlot != null ? 1.03 : (1.0 + inFlight * 0.02);
 
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.05,
@@ -135,13 +126,26 @@ class _HomeNavigationBarState extends State<HomeNavigationBar>
             heightFactor: 1,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 320),
-              child: LiquidGlassDockCapsule(
-                isDark: isDark,
-                child: SizedBox(
-                  height: 54,
-                  child: Padding(
-                    padding: const EdgeInsets.all(3.5),
-                    child: LayoutBuilder(builder: (_, c) => _buildTrack(c.maxWidth, items, slot, alignX, lensScale, isDark)),
+              child: RepaintBoundary(
+                child: LiquidGlassDockCapsule(
+                  isDark: isDark,
+                  child: SizedBox(
+                    height: 54,
+                    child: Padding(
+                      padding: const EdgeInsets.all(3.5),
+                      child: LayoutBuilder(
+                        builder: (_, c) => AnimatedBuilder(
+                          animation: _slotCtrl,
+                          builder: (_, __) {
+                            final slot = _currentSlot.clamp(0.0, (items.length - 1).toDouble());
+                            final alignX = items.length <= 1 ? 0.0 : -1.0 + (2.0 * slot / (items.length - 1));
+                            final inFlight = _slotCtrl.isAnimating ? math.sin(_slotCtrl.value * math.pi) : 0.0;
+                            final lensScale = _dragSlot != null ? 1.03 : (1.0 + inFlight * 0.02);
+                            return _buildTrack(c.maxWidth, items, slot, alignX, lensScale, isDark);
+                          },
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),

@@ -10,6 +10,7 @@
 //          manteniendo compatibilidad con cuentas existentes (< 150 líneas).
 // ============================================================================
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 import 'package:uuid/uuid.dart';
@@ -74,12 +75,12 @@ final class LocalAuthDataSource {
     return '$prefix${base64UrlEncode(bytes)}';
   }
 
-  /// Indica si un hash PBKDF2 requiere actualización de iteraciones o migración.
+  /// Indica si un hash PBKDF2 requiere normalización al costo móvil actual.
   static bool _needsHashUpgrade(String stored) {
     if (!stored.startsWith('pbkdf2-sha256\$')) return true;
     final parts = stored.split('\$');
     final iters = parts.length == 4 ? int.tryParse(parts[1]) ?? 0 : 0;
-    return iters < LocalPassword.iterations;
+    return iters != LocalPassword.iterations;
   }
 
   /// Autentica una cuenta existente contra SQLite local con bloqueo anti-fuerza bruta.
@@ -122,18 +123,20 @@ final class LocalAuthDataSource {
     _failedAttempts.remove(cleanCedula);
     _blockedUntil.remove(cleanCedula);
 
-    // Migración transparente a PBKDF2-HMAC-SHA256 (600,000 iteraciones).
+    // Migración transparente en segundo plano (sin bloquear el login).
     if (_needsHashUpgrade(stored)) {
-      try {
-        final upgraded = await LocalPassword.hash(input);
-        final db = await _dbService.database;
-        await db.update(
-          'usuarios_locales',
-          {'password_hash': upgraded},
-          where: 'cedula = ?',
-          whereArgs: [cleanCedula],
-        );
-      } catch (_) {}
+      unawaited(() async {
+        try {
+          final upgraded = await LocalPassword.hash(input);
+          final db = await _dbService.database;
+          await db.update(
+            'usuarios_locales',
+            {'password_hash': upgraded},
+            where: 'cedula = ?',
+            whereArgs: [cleanCedula],
+          );
+        } catch (_) {}
+      }());
     }
 
     final user = UserModel.fromLocalRow(row);

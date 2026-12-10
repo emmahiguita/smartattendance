@@ -27,22 +27,12 @@ class Map3DControllerBridge {
 class Map3DNavigationView extends StatefulWidget {
   const Map3DNavigationView({
     super.key,
-    required this.userPoint,
-    required this.zonePoint,
-    required this.zones,
-    required this.activeZone,
-    required this.hasFix,
-    required this.isInsideZone,
-    required this.followUser,
-    required this.heading,
-    required this.isDark,
-    required this.trafficEnabled,
-    required this.weatherRadarEnabled,
-    required this.bridge,
-    this.cartoStyle = MapCartoStyle.streets,
-    this.cameraPitch = 58.0,
-    this.radarTileUrl,
-    this.routePoints = const [],
+    required this.userPoint, required this.zonePoint, required this.zones,
+    required this.activeZone, required this.hasFix, required this.isInsideZone,
+    required this.followUser, required this.heading, required this.isDark,
+    required this.trafficEnabled, required this.weatherRadarEnabled, required this.bridge,
+    this.cartoStyle = MapCartoStyle.streets, this.cameraPitch = 58.0,
+    this.radarTileUrl, this.routePoints = const [],
   });
 
   final LatLng userPoint, zonePoint;
@@ -167,16 +157,17 @@ class _Map3DNavigationViewState extends State<Map3DNavigationView>
                       : (widget.isInsideZone ? AppColors.successDark : const Color(0xFF007AFF)),
                 ),
               ]),
-            for (final z in widget.zones.where((z) => z.id != active?.id))
+            if (widget.zones.any((z) => z.id != active?.id))
               CircleLayer(circles: [
-                CircleMarker(
-                  point: LatLng(z.latitude, z.longitude),
-                  radius: z.radius,
-                  useRadiusInMeter: true,
-                  color: const Color(0xFF007AFF).withValues(alpha: 0.10),
-                  borderColor: const Color(0xFF007AFF).withValues(alpha: 0.55),
-                  borderStrokeWidth: 1.5,
-                ),
+                for (final z in widget.zones.where((z) => z.id != active?.id))
+                  CircleMarker(
+                    point: LatLng(z.latitude, z.longitude),
+                    radius: z.radius,
+                    useRadiusInMeter: true,
+                    color: const Color(0xFF007AFF).withValues(alpha: 0.10),
+                    borderColor: const Color(0xFF007AFF).withValues(alpha: 0.55),
+                    borderStrokeWidth: 1.5,
+                  ),
               ]),
             if (active != null)
               MapSonarCircleLayer(

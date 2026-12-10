@@ -28,26 +28,14 @@ class AdminExportSection extends StatelessWidget {
     required this.onGenerateQr,
   });
 
-  /// Fecha de inicio del rango de exportación.
-  final DateTime? exportFrom;
+  /// Fecha de inicio y fin del rango de exportación.
+  final DateTime? exportFrom, exportTo;
 
-  /// Fecha de fin del rango de exportación.
-  final DateTime? exportTo;
+  /// Callbacks de rango de fechas.
+  final ValueChanged<DateTime> onFromChanged, onToChanged;
 
-  /// Callback cuando cambia la fecha "Desde".
-  final ValueChanged<DateTime> onFromChanged;
-
-  /// Callback cuando cambia la fecha "Hasta".
-  final ValueChanged<DateTime> onToChanged;
-
-  /// Callback para exportar reporte Excel.
-  final VoidCallback onExportExcel;
-
-  /// Callback para abrir diálogo de registro de empleados.
-  final VoidCallback onRegisterUser;
-
-  /// Callback para abrir diálogo de generación QR.
-  final VoidCallback onGenerateQr;
+  /// Callbacks de exportación, registro de empleados y generación QR.
+  final VoidCallback onExportExcel, onRegisterUser, onGenerateQr;
 
   @override
   Widget build(BuildContext context) {

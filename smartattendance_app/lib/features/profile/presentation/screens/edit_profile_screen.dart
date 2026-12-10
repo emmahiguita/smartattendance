@@ -66,11 +66,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
 
   @override
   void dispose() {
-    _nombreCtrl.dispose();
-    _apellidoCtrl.dispose();
-    _correoCtrl.dispose();
-    _telefonoCtrl.dispose();
-    _direccionCtrl.dispose();
+    for (final c in [_nombreCtrl, _apellidoCtrl, _correoCtrl, _telefonoCtrl, _direccionCtrl]) {
+      c.dispose();
+    }
     super.dispose();
   }
 
@@ -130,43 +128,30 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     if (user != null) {
       await ref.read(sessionControllerProvider.notifier).authenticate(user);
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: const Row(
-              children: [
-                Icon(Icons.check_circle, color: Colors.white, size: 18),
-                SizedBox(width: 10),
-                Flexible(
-                  child: Text('Perfil actualizado correctamente'),
-                ),
-              ],
-            ),
-            backgroundColor: AppColors.systemGreen,
-            behavior: SnackBarBehavior.floating,
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          ),
-        );
+      _showFeedback('Perfil actualizado correctamente', AppColors.systemGreen, icon: Icons.check_circle);
       context.pop();
     } else {
       final state = ref.read(editProfileViewModelProvider);
-      if (state is EditProfileError && mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text(state.message),
-              backgroundColor: AppColors.systemRed,
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10)),
-            ),
-          );
-      }
+      if (state is EditProfileError && mounted) _showFeedback(state.message, AppColors.systemRed);
       notifier.reset();
     }
+  }
+
+  void _showFeedback(String msg, Color bg, {IconData? icon}) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: icon == null
+            ? Text(msg)
+            : Row(children: [
+                Icon(icon, color: Colors.white, size: 18),
+                const SizedBox(width: 10),
+                Flexible(child: Text(msg)),
+              ]),
+        backgroundColor: bg,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ));
   }
 
   @override
@@ -180,31 +165,10 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     return Scaffold(
       backgroundColor: context.cBackground,
       appBar: AppBar(
-        backgroundColor: context.cBackground,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        centerTitle: true,
-        title: Text(
-          'Editar Perfil',
-          style: TextStyle(
-            color: context.cTextPrimary,
-            fontWeight: FontWeight.w600,
-            fontSize: 16.5,
-            letterSpacing: -0.35,
-          ),
-        ),
-        leading: IconButton(
-          icon: Icon(
-            CupertinoIcons.chevron_back,
-            size: 20,
-            color: context.cTextPrimary,
-          ),
-          onPressed: () => Navigator.of(context).maybePop(),
-        ),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(0.5),
-          child: Divider(height: 0.5, thickness: 0.5, color: context.cBorder),
-        ),
+        backgroundColor: context.cBackground, elevation: 0, scrolledUnderElevation: 0, centerTitle: true,
+        title: Text('Editar Perfil', style: TextStyle(color: context.cTextPrimary, fontWeight: FontWeight.w600, fontSize: 16.5, letterSpacing: -0.35)),
+        leading: IconButton(icon: Icon(CupertinoIcons.chevron_back, size: 20, color: context.cTextPrimary), onPressed: () => Navigator.of(context).maybePop()),
+        bottom: PreferredSize(preferredSize: const Size.fromHeight(0.5), child: Divider(height: 0.5, thickness: 0.5, color: context.cBorder)),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -213,26 +177,15 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               ProfileAvatarSection(
-                resolvedPhotoUrl: _resolvedPhotoUrl,
-                initialChar: initialChar,
-                cargo: _cargo,
-                cedula: _cedula,
-                uploadingPhoto: _uploadingPhoto,
-                onTap: _pickAndUploadPhoto,
+                resolvedPhotoUrl: _resolvedPhotoUrl, initialChar: initialChar,
+                cargo: _cargo, cedula: _cedula, uploadingPhoto: _uploadingPhoto, onTap: _pickAndUploadPhoto,
               ),
               const SizedBox(height: 16),
               ProfileFormFields(
-                formKey: _formKey,
-                nombreCtrl: _nombreCtrl,
-                apellidoCtrl: _apellidoCtrl,
-                correoCtrl: _correoCtrl,
-                telefonoCtrl: _telefonoCtrl,
-                direccionCtrl: _direccionCtrl,
-                fechaNacimiento: _fechaNacimiento,
-                onFechaChanged: (d) => setState(() => _fechaNacimiento = d),
-                saving: saving,
-                onSave: _save,
-                onFieldChanged: () => setState(() {}),
+                formKey: _formKey, nombreCtrl: _nombreCtrl, apellidoCtrl: _apellidoCtrl,
+                correoCtrl: _correoCtrl, telefonoCtrl: _telefonoCtrl, direccionCtrl: _direccionCtrl,
+                fechaNacimiento: _fechaNacimiento, onFechaChanged: (d) => setState(() => _fechaNacimiento = d),
+                saving: saving, onSave: _save, onFieldChanged: () => setState(() {}),
               ),
             ],
           ),

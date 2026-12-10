@@ -109,29 +109,23 @@ class ConsolidatedEditTimeSection extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: _TimeBox(
-                label: 'Hora Entrada',
-                timeText: inStr,
-                icon: CupertinoIcons.arrow_right_circle,
-                onTap: () => _pickTime(context, true),
-                onClear: entradaTime != null ? () => onEntradaChanged(null) : null,
-              ),
+        Row(children: [
+          Expanded(
+            child: _TimeBox(
+              label: 'Hora Entrada', timeText: inStr, icon: CupertinoIcons.arrow_right_circle,
+              onTap: () => _pickTime(context, true),
+              onClear: entradaTime != null ? () => onEntradaChanged(null) : null,
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _TimeBox(
-                label: 'Hora Salida',
-                timeText: outStr,
-                icon: CupertinoIcons.arrow_left_circle,
-                onTap: () => _pickTime(context, false),
-                onClear: salidaTime != null ? () => onSalidaChanged(null) : null,
-              ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: _TimeBox(
+              label: 'Hora Salida', timeText: outStr, icon: CupertinoIcons.arrow_left_circle,
+              onTap: () => _pickTime(context, false),
+              onClear: salidaTime != null ? () => onSalidaChanged(null) : null,
             ),
-          ],
-        ),
+          ),
+        ]),
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -140,17 +134,11 @@ class ConsolidatedEditTimeSection extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
             border: Border.all(color: context.cBorder.withValues(alpha: 0.4), width: 0.6),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(CupertinoIcons.stopwatch, size: 13, color: context.cTextSecondary),
-              const SizedBox(width: 6),
-              Text(
-                'Jornada calculada: ${_formatDuration()}',
-                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: context.cTextPrimary),
-              ),
-            ],
-          ),
+          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(CupertinoIcons.stopwatch, size: 13, color: context.cTextSecondary),
+            const SizedBox(width: 6),
+            Text('Jornada calculada: ${_formatDuration()}', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: context.cTextPrimary)),
+          ]),
         ),
       ],
     );
@@ -158,16 +146,8 @@ class ConsolidatedEditTimeSection extends StatelessWidget {
 }
 
 class _TimeBox extends StatelessWidget {
-  const _TimeBox({
-    required this.label,
-    required this.timeText,
-    required this.icon,
-    required this.onTap,
-    this.onClear,
-  });
-
-  final String label;
-  final String timeText;
+  const _TimeBox({required this.label, required this.timeText, required this.icon, required this.onTap, this.onClear});
+  final String label, timeText;
   final IconData icon;
   final VoidCallback onTap;
   final VoidCallback? onClear;

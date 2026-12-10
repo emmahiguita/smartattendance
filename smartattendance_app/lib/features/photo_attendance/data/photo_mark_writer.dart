@@ -15,9 +15,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
-import '../../../../core/localstore/local_database_service.dart';
 import '../../../../core/location/traccar_service.dart';
-import '../../../../core/logging/app_logger.dart';
 import '../../../../core/utils/attendance_type.dart';
 import '../domain/attendance_location.dart';
 import '../domain/local_actor.dart';
@@ -25,6 +23,7 @@ import '../domain/mark_sequence.dart';
 import '../domain/photo_record.dart';
 import '../domain/work_schedule.dart';
 import 'capture_gate.dart';
+import 'offline_sync_enqueuer.dart';
 import 'photo_database.dart';
 import 'photo_row_mapper.dart';
 
@@ -78,7 +77,7 @@ class PhotoMarkWriter {
         final dup = await tx.query('photo_marks', where: 'uuid = ?', whereArgs: [id]);
         if (dup.isNotEmpty) return _existing(dup.first, worker, type);
 
-        final employee = await gate.check(tx, worker.id, location);
+        final employee = await gate.check(tx, worker.id, location, markType: type);
         final todayMarks = await tx.rawQuery('''
           SELECT m.*, j.status FROM photo_marks m
           JOIN journeys j ON j.id = m.journey_id
@@ -97,17 +96,8 @@ class PhotoMarkWriter {
               'Ya registraste "${MarkSequence.labelOf(type)}" hoy. No puedes repetirla.');
         }
 
-        // Secuencia estricta para colaboradores; corrección libre solo para Admin.
-        if (!actor.isStrictAdmin) {
-          if (cleanType != 'entrada' && !doneTypes.contains('entrada')) {
-            throw const FormatException(
-                'Primero debes registrar tu "Inicio" de jornada antes de esta marcación.');
-          }
-          if (cleanType == 'regreso_almuerzo' && !doneTypes.contains('salida_almuerzo')) {
-            throw const FormatException(
-                'Debes registrar "Salida a almuerzo" antes de "Regreso de almuerzo".');
-          }
-        }
+        // Secuencia lógica estricta para todos los roles (Inicio -> Almuerzo -> Regreso -> Salida).
+        MarkSequence.validate(priorToday?['type'] as String?, cleanType);
 
         final journey = (priorToday == null || priorToday['journey_id'] == null)
             ? id
@@ -144,7 +134,15 @@ class PhotoMarkWriter {
         };
         await tx.insert('photo_marks', row);
 
-        await _enqueueOfflineSync(worker, employee, id, type, now, location, photo.path);
+        await enqueueOfflineSyncMark(
+          worker: worker,
+          employee: employee,
+          id: id,
+          type: type,
+          now: now,
+          location: location,
+          photoPath: photo.path,
+        );
 
         if (cleanType == 'salida') {
           await tx.update('journeys', {'status': 'closed'}, where: 'id = ?', whereArgs: [journey]);
@@ -164,48 +162,6 @@ class PhotoMarkWriter {
     } catch (_) {
       if (await photo.exists()) await photo.delete();
       rethrow;
-    }
-  }
-
-  Future<void> _enqueueOfflineSync(
-    LocalWorker worker,
-    Map<String, Object?> employee,
-    String id,
-    String type,
-    DateTime now,
-    AttendanceLocation location,
-    String photoPath,
-  ) async {
-    try {
-      final localDb = LocalDatabaseService();
-      var localUser = await localDb.getLocalUserByCedula(worker.document);
-      if (localUser == null) {
-        final tempId = -(await localDb.nextLocalUserId());
-        final parts = (employee['name'] as String? ?? 'Colaborador').split(' ');
-        await localDb.insertLocalUser({
-          'id': tempId,
-          'cedula': worker.document,
-          'nombre': parts.first,
-          'apellido': parts.length > 1 ? parts.sublist(1).join(' ') : '',
-          'cargo': employee['job'] as String? ?? 'Operario',
-          'is_admin': 0,
-        });
-        localUser = await localDb.getLocalUserByCedula(worker.document);
-      }
-      await localDb.insertOfflineAttendance({
-        'uuid_marca': id,
-        'usuario_id': (localUser?['id'] as int?) ?? -worker.id,
-        'fecha_hora_local': now.toIso8601String(),
-        'tipo': type,
-        'latitud': location.latitude,
-        'longitud': location.longitude,
-        'direccion': employee['zone_name'] ?? 'Zona Operativa',
-        'foto_path': photoPath,
-        'sincronizado': 0,
-        'created_at': now.toIso8601String(),
-      });
-    } catch (e) {
-      AppLogger.warning('No se pudo encolar marca offline $id: $e');
     }
   }
 

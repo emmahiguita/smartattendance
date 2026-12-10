@@ -17,6 +17,7 @@ class IosGlassCard extends StatelessWidget {
     this.padding = const EdgeInsets.symmetric(vertical: 16),
     this.borderRadius = 0,
     this.border,
+    this.enableBlur = true,
     this.onTap,
   });
 
@@ -24,6 +25,7 @@ class IosGlassCard extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final double borderRadius;
   final Border? border;
+  final bool enableBlur;
   final VoidCallback? onTap;
 
   @override
@@ -52,26 +54,32 @@ class IosGlassCard extends StatelessWidget {
           width: 0.8,
         );
 
+    final cardBody = DecoratedBox(
+      decoration: BoxDecoration(
+        color: context.cSurface.withValues(alpha: context.isDark ? 0.52 : 0.72),
+        borderRadius: radius,
+        border: effectiveBorder,
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: radius,
+        child: InkWell(
+          borderRadius: radius,
+          onTap: onTap,
+          child: Padding(padding: padding, child: child),
+        ),
+      ),
+    );
+
+    if (!enableBlur) {
+      return ClipRRect(borderRadius: radius, child: cardBody);
+    }
+
     return ClipRRect(
       borderRadius: radius,
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: context.cSurface.withValues(alpha: context.isDark ? 0.52 : 0.72),
-            borderRadius: radius,
-            border: effectiveBorder,
-          ),
-          child: Material(
-            color: Colors.transparent,
-            borderRadius: radius,
-            child: InkWell(
-              borderRadius: radius,
-              onTap: onTap,
-              child: Padding(padding: padding, child: child),
-            ),
-          ),
-        ),
+        child: cardBody,
       ),
     );
   }

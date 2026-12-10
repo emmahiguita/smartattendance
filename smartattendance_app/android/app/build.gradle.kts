@@ -9,6 +9,11 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Activa automáticamente Google Services cuando el integrador agregue google-services.json
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 val releaseKeyPropertiesFile = rootProject.file("key.properties")
 val releaseKeyProperties = Properties().apply {
     if (releaseKeyPropertiesFile.exists()) {

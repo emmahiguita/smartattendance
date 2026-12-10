@@ -89,8 +89,12 @@ class ShiftTemplate {
         shiftName: name,
         startMinute: startMinute,
         endMinute: endMinute,
-        markStartMinute: enableMarkWindow ? markStartMinute : null,
-        markEndMinute: enableMarkWindow ? markEndMinute : null,
+        markStartMinute: (enableMarkWindow && markStartMinute != null)
+            ? markStartMinute
+            : startMinute,
+        markEndMinute: (enableMarkWindow && markEndMinute != null)
+            ? markEndMinute
+            : endMinute,
         nightStartMinute: nightStartMinute,
         nightEndMinute: nightEndMinute,
         weekdays: weekdays,

@@ -1,12 +1,11 @@
 // ============================================================================
 // ARCHIVO: worker_dialog_actions.dart
-// QUÉ HACE: Coordina selección de puesto (Operador, Colaborador, Operario, etc.),
-//           creación de puestos por el Administrador, asignación de equipo y
-//           sitio de trabajo con dirección real en SQLite.
-// CÓMO FUNCIONA: Carga puestos personalizados, cuadrillas con sus zonas/direcciones
-//                y geocodifica direcciones escritas antes de persistir la ficha.
-// POR QUÉ: Garantiza que siempre permita asignar puesto, equipo y sitio con
-//          dirección sin errores (< 195 líneas).
+// QUÉ HACE: Coordina estado, metadatos y persistencia de la afiliación de
+//           colaboradores en SQLite con geocodificación de sede.
+// PARA QUÉ SIRVE: Controlador lógico del modal `WorkerDialog`.
+// CÓMO FUNCIONA: Carga cuadrillas/horarios, delega selectores flotantes a
+//                `worker_dialog_pickers.dart` y guarda la ficha en SQLite.
+// POR QUÉ: Cumple SRP y mantiene el archivo bajo 199 líneas físicas.
 // ============================================================================
 part of 'worker_dialog.dart';
 
@@ -14,8 +13,7 @@ abstract class _WorkerDialogActions extends ConsumerState<WorkerDialog> {
   final _password = TextEditingController(), _confirmation = TextEditingController();
   final _name = TextEditingController(), _document = TextEditingController();
   final _job = TextEditingController(text: 'Operador'), _address = TextEditingController();
-  List<Map<String, Object?>> _teams = [];
-  List<Map<String, Object?>> _zones = [];
+  List<Map<String, Object?>> _teams = [], _zones = [];
   List<ShiftTemplate> _templates = [];
   List<String> _customPositions = [];
   int? _crewId;
@@ -76,51 +74,10 @@ abstract class _WorkerDialogActions extends ConsumerState<WorkerDialog> {
 
   Future<void> _pickRole() async {
     final isStrictAdmin = ref.read(localActorProvider).isStrictAdmin;
-    final positions = AppRoles.allowedAssignableRoles(
-      isStrictAdminUser: isStrictAdmin,
-      customPositions: _customPositions,
-    );
-    final selected = await showIosGlassFloatingMenu<String>(
-      context: context,
-      title: 'Puesto y Nivel de Acceso',
-      subtitle: 'Selecciona Operador, Colaborador, Operario u otro puesto',
-      actions: [
-        for (final pos in positions)
-          IosGlassAction<String>(
-            label: pos,
-            subtitle: AppRoles.descriptionFor(pos),
-            value: pos,
-            icon: AppRoles.isStrictAdmin(pos)
-                ? CupertinoIcons.shield_fill
-                : (AppRoles.isSupervisorOrManager(pos) ? CupertinoIcons.person_2_fill : CupertinoIcons.person_fill),
-          ),
-        if (isStrictAdmin)
-          const IosGlassAction<String>(
-            label: '+ Crear nuevo puesto laboral…',
-            subtitle: 'Exclusivo del Administrador (queda guardado en el sistema)',
-            value: '__create_new__',
-            icon: CupertinoIcons.add_circled_solid,
-          ),
-      ],
-    );
+    final selected = await pickWorkerDialogRole(context, isStrictAdmin: isStrictAdmin, customPositions: _customPositions);
     if (!mounted || selected == null) return;
     if (selected == '__create_new__') {
-      final ctrl = TextEditingController();
-      final created = await showCupertinoDialog<String>(
-        context: context,
-        builder: (ctx) => CupertinoAlertDialog(
-          title: const Text('Crear Nuevo Puesto'),
-          content: Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: CupertinoTextField(controller: ctrl, placeholder: 'Ej. Operador de Red, Fontanero…', textCapitalization: TextCapitalization.words, autofocus: true),
-          ),
-          actions: [
-            CupertinoDialogAction(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
-            CupertinoDialogAction(isDefaultAction: true, onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), child: const Text('Crear')),
-          ],
-        ),
-      );
-      ctrl.dispose();
+      final created = await promptNewJobPosition(context);
       if (created != null && created.isNotEmpty && mounted) {
         final updated = await ref.read(localAdminStoreProvider).addCustomJobPosition(created);
         if (mounted) setState(() => (_customPositions = updated, _job.text = created));
@@ -131,47 +88,17 @@ abstract class _WorkerDialogActions extends ConsumerState<WorkerDialog> {
   }
 
   Future<void> _pickSchedule() async {
-    final selected = await showIosGlassFloatingMenu<ShiftTemplate>(
-      context: context,
-      title: 'Horario y Turno Asignado',
-      subtitle: 'Selecciona la jornada laboral predefinida',
-      actions: [for (final t in _templates) IosGlassAction<ShiftTemplate>(label: t.name, subtitle: t.timeFormattedDual, value: t, icon: CupertinoIcons.clock_fill)],
-    );
+    final selected = await pickWorkerDialogSchedule(context, _templates);
     if (mounted && selected != null) setState(() => _selectedTemplate = selected);
   }
 
   Future<void> _pickTolerance() async {
-    const opts = ['Turno exacto', 'Tolerancia ±30 min', 'Tolerancia ±60 min', 'Sin límite de hora'];
-    final selected = await showIosGlassFloatingMenu<String>(
-      context: context,
-      title: 'Rango de Marcación Permitido',
-      subtitle: 'Ventana de flexibilidad horaria autorizada',
-      actions: [for (final opt in opts) IosGlassAction<String>(label: opt, value: opt, icon: CupertinoIcons.timer_fill)],
-    );
+    final selected = await pickWorkerDialogTolerance(context);
     if (mounted && selected != null) setState(() => _toleranceMode = selected);
   }
 
   Future<void> _pickCrew() async {
-    final selected = await showIosGlassFloatingMenu<Map<String, Object?>>(
-      context: context,
-      title: 'Asignar a Equipo y Sitio',
-      subtitle: 'Selecciona la cuadrilla o crea una nueva con dirección',
-      actions: [
-        for (final tm in _teams)
-          IosGlassAction<Map<String, Object?>>(
-            label: tm['name'] as String,
-            subtitle: tm['zone_name'] != null ? 'Sitio: ${tm['zone_name']} (${tm['zone_address'] ?? 'Sin dirección'})' : 'Sin sitio fijo asignado',
-            value: tm,
-            icon: CupertinoIcons.person_2_fill,
-          ),
-        const IosGlassAction<Map<String, Object?>>(
-          label: '+ Crear Nuevo Equipo con Puestos y Sitio…',
-          subtitle: 'Abre el configurador de Nuevo Equipo',
-          value: {'id': -1},
-          icon: CupertinoIcons.add_circled_solid,
-        ),
-      ],
-    );
+    final selected = await pickWorkerDialogCrew(context, _teams);
     if (!mounted || selected == null) return;
     if (selected['id'] == -1) {
       final created = await showDialog<bool>(context: context, barrierDismissible: false, builder: (_) => CrewDialog(zones: _zones));

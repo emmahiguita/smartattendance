@@ -14,9 +14,14 @@ class EnterpriseSidePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 400,
-      child: _MiniTrendCard(weeklyData: weeklyData),
+    final screenH = MediaQuery.sizeOf(context).height;
+    final maxH = (screenH * 0.45).clamp(240.0, 380.0);
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: 220, maxHeight: maxH),
+      child: SizedBox(
+        height: maxH,
+        child: _MiniTrendCard(weeklyData: weeklyData),
+      ),
     );
   }
 }
@@ -30,7 +35,7 @@ class _MiniTrendCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final data = weeklyData;
+    final data = weeklyData.isEmpty ? const [0] : weeklyData;
     final maxVal = data.reduce((a, b) => a > b ? a : b);
     final today = DateTime.now();
 

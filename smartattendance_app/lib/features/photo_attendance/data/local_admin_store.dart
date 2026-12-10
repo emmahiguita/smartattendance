@@ -33,24 +33,17 @@ class LocalAdminStore {
   String? get adminDocument => actor.document.isEmpty ? null : actor.document;
 
   late final LocalShiftStore _shiftStore = LocalShiftStore(
-    database: database,
-    requireAdmin: requireManagement,
-    ensureDefaultData: ensureDefaultData,
-    getSetting: setting,
+    database: database, requireAdmin: requireManagement,
+    ensureDefaultData: ensureDefaultData, getSetting: setting,
   );
 
   late final JobPositionsStore _positionsStore = JobPositionsStore(
-    database: database,
-    requireAdmin: requireAdmin,
-    requireManagement: requireManagement,
-    getSetting: setting,
-    saveSetting: saveSetting,
+    database: database, requireAdmin: requireAdmin,
+    requireManagement: requireManagement, getSetting: setting, saveSetting: saveSetting,
   );
 
   void requireAdmin() {
-    if (!actor.isStrictAdmin || adminDocument == null) {
-      throw const FormatException('Acción exclusiva del administrador.');
-    }
+    if (!actor.isStrictAdmin || adminDocument == null) throw const FormatException('Acción exclusiva del administrador.');
   }
 
   void requireManagement() {
@@ -153,6 +146,7 @@ class LocalAdminStore {
 
   Future<void> applySchedule(PhotoDay day) { requireAdmin(); return JourneyReviewStore(database, adminDocument!).applySchedule(day); }
   Future<void> review(PhotoDay day, {required bool approve, bool abandon = false}) { requireAdmin(); return JourneyReviewStore(database, adminDocument!).review(day, approve: approve, abandon: abandon); }
+  Future<void> ensureDefaultData() async => LocalShiftStore.seedDefaultShifts(await database.database);
 
   Future<void> savePrivacy(Map<String, String> fields) async {
     requireAdmin();
@@ -160,11 +154,6 @@ class LocalAdminStore {
       throw const FormatException('Completa responsable, contacto, finalidad y conservación.');
     }
     await saveSetting('privacy', jsonEncode(fields));
-  }
-
-  Future<void> ensureDefaultData() async {
-    final db = await database.database;
-    await LocalShiftStore.seedDefaultShifts(db);
   }
 
   Future<void> deleteZone(int id) async {

@@ -142,95 +142,56 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen> {
     }
   }
 
+  Widget _buildContactsPane(List<MessageContact> filtered) => MessagesContactsPane(
+        contacts: filtered,
+        selected: _selected,
+        searchController: _search,
+        onSearchChanged: (_) => setState(() {}),
+        onSelectContact: _openContact,
+        errorMessage: _error,
+      );
+
+  Widget _buildConversationPane({required bool isMobile}) => MessagesConversationPane(
+        selected: _selected,
+        messages: _messages,
+        currentUserId: _currentUserId,
+        composer: _composer,
+        isLoading: _loading,
+        isSending: _sending,
+        onSend: _sendMessage,
+        onBack: () => setState(() => _selected = null),
+        isMobile: isMobile,
+        errorMessage: _error,
+      );
+
   @override
   Widget build(BuildContext context) {
     final q = _search.text.toLowerCase();
     final filtered = _contacts
-        .where((c) =>
-            c.fullName.toLowerCase().contains(q) ||
-            c.cargo.toLowerCase().contains(q))
+        .where((c) => c.fullName.toLowerCase().contains(q) || c.cargo.toLowerCase().contains(q))
         .toList();
 
     return Scaffold(
       backgroundColor: context.cBackground,
       appBar: AppBar(
-        title: const Text(
-          'Mensajería interna',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
-        ),
+        title: const Text('Mensajería interna', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
         actions: [
-          IconButton(
-            onPressed: _loadContacts,
-            icon: const Icon(Icons.refresh_rounded),
-            tooltip: 'Actualizar',
-          ),
+          IconButton(onPressed: _loadContacts, icon: const Icon(Icons.refresh_rounded), tooltip: 'Actualizar'),
         ],
       ),
       body: LayoutBuilder(
         builder: (context, size) {
-          final isWide = size.maxWidth >= 800;
-
-          if (_loading && _selected == null) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          if (isWide) {
+          if (_loading && _selected == null) return const Center(child: CircularProgressIndicator());
+          if (size.maxWidth >= 800) {
             return Row(
               children: [
-                SizedBox(
-                  width: 320,
-                  child: MessagesContactsPane(
-                    contacts: filtered,
-                    selected: _selected,
-                    searchController: _search,
-                    onSearchChanged: (_) => setState(() {}),
-                    onSelectContact: _openContact,
-                    errorMessage: _error,
-                  ),
-                ),
+                SizedBox(width: 320, child: _buildContactsPane(filtered)),
                 VerticalDivider(width: 1, color: context.cBorder),
-                Expanded(
-                  child: MessagesConversationPane(
-                    selected: _selected,
-                    messages: _messages,
-                    currentUserId: _currentUserId,
-                    composer: _composer,
-                    isLoading: _loading,
-                    isSending: _sending,
-                    onSend: _sendMessage,
-                    onBack: () => setState(() => _selected = null),
-                    isMobile: false,
-                    errorMessage: _error,
-                  ),
-                ),
+                Expanded(child: _buildConversationPane(isMobile: false)),
               ],
             );
           }
-
-          // Modo móvil (vista única)
-          return _selected == null
-              ? MessagesContactsPane(
-                  contacts: filtered,
-                  selected: _selected,
-                  searchController: _search,
-                  onSearchChanged: (_) => setState(() {}),
-                  onSelectContact: _openContact,
-                  errorMessage: _error,
-                )
-              : MessagesConversationPane(
-                  selected: _selected,
-                  messages: _messages,
-                  currentUserId: _currentUserId,
-                  composer: _composer,
-                  isLoading: _loading,
-                  isSending: _sending,
-                  onSend: _sendMessage,
-                  onBack: () => setState(() => _selected = null),
-                  isMobile: true,
-                  errorMessage: _error,
-                );
+          return _selected == null ? _buildContactsPane(filtered) : _buildConversationPane(isMobile: true);
         },
       ),
     );

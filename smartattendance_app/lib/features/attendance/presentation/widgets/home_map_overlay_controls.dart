@@ -49,7 +49,7 @@ class HomeMapOverlayControls extends StatelessWidget {
                   label: pitchLabel,
                   icon: is3dActive
                       ? CupertinoIcons.cube_fill
-                      : CupertinoIcons.view_2d,
+                      : CupertinoIcons.map,
                   active: is3dActive,
                   activeColor: const Color(0xFF007782),
                   isDark: isDark,

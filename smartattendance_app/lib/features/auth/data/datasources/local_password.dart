@@ -6,7 +6,7 @@ import 'dart:isolate';
 import 'package:cryptography/cryptography.dart';
 
 abstract final class LocalPassword {
-  static int iterations = 600000;
+  static int iterations = 60000;
 
   static Future<String> hash(String password, [int? customIterations]) {
     final count = customIterations ?? iterations;

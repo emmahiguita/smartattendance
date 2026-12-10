@@ -40,12 +40,16 @@ class CaptureGate {
     return rows.first;
   }
 
-  /// Verifica integridad de reloj, ventana horaria y geocerca GPS real.
+  /// Verifica integridad de reloj, ventana horaria de entrada y geocerca GPS real.
+  /// QUÉ HACE: Valida reloj satelital, límite horario SOLO en `entrada`, y zona GPS.
+  /// POR QUÉ: El supervisor abre la ventana para marcar el inicio (`entrada`); la
+  ///          salida y pausas no quedan bloqueadas por el límite de entrada.
   Future<Map<String, Object?>> check(
     DatabaseExecutor db,
     int workerId,
-    AttendanceLocation gps,
-  ) async {
+    AttendanceLocation gps, {
+    String markType = 'entrada',
+  }) async {
     final row = await employee(db, workerId);
     final nowUtc = DateTime.now().toUtc();
 
@@ -57,13 +61,23 @@ class CaptureGate {
           'Activa fecha y hora automáticas en tu teléfono.');
     }
 
-    // 2. Verificación de ventana horaria configurada por el administrador
+    // 2. Verificación de permiso y ventana horaria del Supervisor (solo en Entrada/Inicio)
+    final isEntry = markType.trim().toLowerCase() == 'entrada';
     final scheduleJson = row['schedule_json'] as String?;
     final schedule = WorkSchedule.decode(scheduleJson);
-    if (schedule != null &&
+    if (isEntry && !actor.isAdmin) {
+      if (schedule == null ||
+          schedule.markStartMinute == null ||
+          schedule.markEndMinute == null) {
+        throw const FormatException(
+            'Tu supervisor aún no te ha habilitado un turno con ventana horaria para marcar entrada.');
+      }
+    }
+    if (isEntry &&
+        schedule != null &&
         !schedule.isTimeWithinMarkWindow(ColombiaClock.wall(nowUtc))) {
       throw FormatException(
-          'Fuera del rango horario permitido para marcar (${schedule.markWindowFormatted}). '
+          'Fuera del rango horario permitido para marcar entrada (${schedule.markWindowFormatted}). '
           'Consulta con tu supervisor.');
     }
 
