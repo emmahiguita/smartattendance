@@ -9,6 +9,7 @@
 
 import 'package:flutter/cupertino.dart';
 import '../../../../core/design_system/ios_floating_glass_sheet.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/roles.dart';
 import '../domain/shift_template.dart';
 
@@ -61,6 +62,15 @@ Future<String?> promptNewJobPosition(BuildContext context) async {
         child: CupertinoTextField(
           controller: ctrl,
           placeholder: 'Ej. Operador de Red, Fontanero…',
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: ctx.cTextPrimary,
+          ),
+          placeholderStyle: TextStyle(
+            fontSize: 13.5,
+            color: ctx.cTextSecondary.withValues(alpha: 0.78),
+          ),
           textCapitalization: TextCapitalization.words,
           autofocus: true,
         ),

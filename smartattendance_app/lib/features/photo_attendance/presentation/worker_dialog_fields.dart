@@ -83,8 +83,10 @@ class WorkerDialogFields extends StatelessWidget {
           _iconBox(context, icon),
           const SizedBox(width: 10),
           SizedBox(
-              width: 90,
+              width: 112,
               child: Text(label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
@@ -95,15 +97,15 @@ class WorkerDialogFields extends StatelessWidget {
               keyboardType: keyboard,
               textCapitalization: cap,
               style: TextStyle(
-                  fontSize: 13.5,
+                  fontSize: 14,
                   fontWeight: FontWeight.w600,
                   color: context.cTextPrimary),
               decoration: InputDecoration(
                 isDense: true,
                 hintText: hint,
                 hintStyle: TextStyle(
-                    fontSize: 12,
-                    color: context.cTextSecondary.withValues(alpha: 0.65)),
+                    fontSize: 13,
+                    color: context.cTextSecondary.withValues(alpha: 0.75)),
                 border: InputBorder.none,
                 contentPadding:
                     const EdgeInsets.symmetric(vertical: 9, horizontal: 4),

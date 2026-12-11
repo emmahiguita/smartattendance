@@ -36,7 +36,14 @@ class KatalonDriver:
 
     def adb(self, *args: str, timeout: int = 20) -> str:
         cmd = ["adb", "-s", self.serial, *args]
-        res = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        res = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
+        )
         return res.stdout.strip()
 
     def shell(self, cmd: str, timeout: int = 20) -> str:
@@ -73,8 +80,8 @@ class KatalonDriver:
     def dump_nodes(self) -> list[dict]:
         """Obtiene nodos UI reales desde uiautomator XML en memoria."""
         try:
-            self.shell("uiautomator dump /data/local/tmp/ui.xml >/dev/null 2>&1", timeout=8)
-            xml_str = self.shell("cat /data/local/tmp/ui.xml", timeout=5)
+            self.shell("rm -f /sdcard/ui_kat.xml && uiautomator dump /sdcard/ui_kat.xml >/dev/null 2>&1", timeout=8)
+            xml_str = self.shell("cat /sdcard/ui_kat.xml", timeout=5)
         except subprocess.TimeoutExpired:
             return []
         if "<hierarchy" not in xml_str:
@@ -105,7 +112,7 @@ class KatalonDriver:
         end = time.time() + timeout
         while time.time() < end:
             for n in self.dump_nodes():
-                blob = f"{n['text']} {n['desc']} {n['hint']}"
+                blob = f"{n['text']} {n['desc']} {n['hint']}".strip()
                 if rx.search(blob):
                     return n
             time.sleep(0.5)
@@ -184,8 +191,8 @@ class KatalonDriver:
     def dismiss_kb(self) -> None:
         shown = self.shell("dumpsys input_method | grep mInputShown=true")
         if "mInputShown=true" in shown:
-            self.shell("input keyevent 111")
-            time.sleep(0.45)
+            self.shell("input keyevent 4")
+            time.sleep(0.5)
 
     def assert_visible(self, pattern: str, timeout: float = 8.0) -> dict:
         node = self.find_node(pattern, timeout=timeout)
@@ -215,6 +222,8 @@ class KatalonDriver:
             if node:
                 self.tap_xy(node["cx"], node["cy"], wait=wait)
                 return
-            self.shell(f"input swipe {swipe[0]} {swipe[1]} {swipe[2]} {swipe[3]} 300")
+            sx1, sy1 = self.scale(swipe[0], swipe[1])
+            sx2, sy2 = self.scale(swipe[2], swipe[3])
+            self.shell(f"input swipe {sx1} {sy1} {sx2} {sy2} 300")
             time.sleep(0.4)
         raise AssertionError(f"Elemento no encontrado tras scroll: {pattern}")
