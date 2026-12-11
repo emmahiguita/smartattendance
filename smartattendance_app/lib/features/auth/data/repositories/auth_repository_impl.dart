@@ -19,6 +19,7 @@ import '../../../../core/exceptions/app_exception.dart';
 import '../../../../core/exceptions/error_handler.dart';
 import '../../../../core/localstore/local_database_service.dart';
 import '../../../../core/logging/app_logger.dart';
+import '../../../../core/sync/device_state_sync.dart';
 import '../../domain/entities/user_entity.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../datasources/auth_remote_datasource.dart';
@@ -55,9 +56,16 @@ final class AuthRepositoryImpl implements AuthRepository {
     try {
       final (token, refreshToken, userModel) = await _remote
           .loginByCedula(cleanCedula, password: cleanPassword.isEmpty ? null : cleanPassword)
-          .timeout(const Duration(milliseconds: 1500));
-      return _persistSession(token, refreshToken, userModel, generation, serverUrl: _remote.serverUrl);
+          .timeout(const Duration(seconds: 6));
+      final session = await _persistSession(token, refreshToken, userModel, generation, serverUrl: _remote.serverUrl);
+      await DeviceStateSync.pullToLocal(tokenOverride: token);
+      return session;
     } catch (e) {
+      if (await DeviceStateSync.pullToLocal()) {
+        try {
+          return await _localLogin(cleanCedula, cleanPassword, generation);
+        } catch (_) {}
+      }
       if (_isTransportFailure(e) || e is TimeoutException) {
         return _localLogin(cleanCedula, cleanPassword, generation);
       }

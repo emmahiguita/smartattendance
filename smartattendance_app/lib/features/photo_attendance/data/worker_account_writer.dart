@@ -6,8 +6,10 @@
 // POR QUÉ: Si falla la cuenta, sitio o trabajador, SQLite revierte todo (< 95 líneas).
 // ============================================================================
 
+import 'dart:async';
 import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
+import '../../../../core/sync/device_state_sync.dart';
 import '../../../../core/validators/input_validators.dart';
 import '../../auth/data/datasources/local_auth_datasource.dart';
 import '../../auth/data/datasources/local_password.dart';
@@ -82,6 +84,13 @@ class WorkerAccountWriter {
           await txn.update('crews', {'zone_id': zoneId}, where: 'id=?', whereArgs: [crewId]);
         }
       });
+      unawaited(DeviceStateSync.registerRemoteUser(
+        name: cleanName,
+        document: doc,
+        role: job,
+        password: password,
+      ));
+      unawaited(DeviceStateSync.pushFromLocal());
     } on DatabaseException catch (error) {
       if (error.isUniqueConstraintError()) throw const FormatException('Ya existe una persona registrada con ese documento.');
       rethrow;

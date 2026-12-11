@@ -10,7 +10,9 @@
 //          para cumplir SRP y mantener cada archivo por debajo de 200 líneas.
 // ============================================================================
 
+import 'dart:async';
 import 'package:sqflite/sqflite.dart';
+import '../../../../core/sync/device_state_sync.dart';
 import '../domain/photo_record.dart';
 import '../domain/shift_template.dart';
 import '../domain/work_schedule.dart';
@@ -134,6 +136,7 @@ class LocalShiftStore {
         );
       }
     });
+    unawaited(DeviceStateSync.pushFromLocal(photoDb: database));
   }
 
   Future<void> removeScheduleFromWorker(int workerId) async {
