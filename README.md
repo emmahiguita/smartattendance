@@ -5,7 +5,7 @@ Sistema Inteligente de Control de Asistencia Empresarial con escaneo QR, modo of
 [![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter)](https://flutter.dev)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi)](https://fastapi.tiangolo.com)
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python)](https://python.org)
-[![Tests](https://img.shields.io/badge/tests-131%20passed-brightgreen)]()
+[![Tests](https://img.shields.io/badge/flutter%20tests-184%20passed-brightgreen)]()
 [![License](https://img.shields.io/badge/license-proprietary-red)]()
 
 ---
@@ -33,8 +33,9 @@ Sistema Inteligente de Control de Asistencia Empresarial con escaneo QR, modo of
 │   │   │   ├── settings/              ← Configuración
 │   │   │   └── messaging/             ← Mensajería interna
 │   │   └── shared/                    ← Widgets reutilizables
-│   ├── test/                          ← 107 tests (unit + widget + smoke)
+│   ├── test/                          ← 184 tests pasando (1 omitido)
 │   ├── integration_test/              ← Tests end-to-end reales
+│   ├── INTEGRACION_BACKEND.md         ← Guía de integración (REST / Firebase)
 │   └── packages/                      ← Stubs locales (geolocator_linux)
 ├── smartattendance_backend/           ← FastAPI REST API
 │   ├── main.py                        ← Entry point + app factory
@@ -46,7 +47,7 @@ Sistema Inteligente de Control de Asistencia Empresarial con escaneo QR, modo of
 │   │   ├── repositories/              ← Acceso a datos
 │   │   ├── schemas/                   ← Pydantic request/response
 │   │   └── services/                  ← Lógica de negocio
-│   ├── tests/                         ← 24 tests pytest
+│   ├── tests/                         ← Suite pytest (57 pasando con DB/env local)
 │   └── seed.py                        ← Datos de prueba
 ```
 
@@ -114,13 +115,10 @@ Guía detallada en [`docs/QUICK_START.md`](docs/QUICK_START.md).
 .\run_tests.ps1 -FlutterOnly
 ```
 
-| Suite | Tests | Estado |
-|-------|-------|--------|
-| Backend (pytest) | 24 | Pasando |
-| Flutter unit | 61 | Pasando |
-| Flutter widget | 7 | Pasando |
-| Flutter smoke | 42 | Pasando |
-| **Total** | **134** | |
+| Suite | Resultado | Notas |
+|-------|-----------|-------|
+| Flutter (`flutter test --no-pub`) | 184 pasando, 1 omitida | `flutter analyze --no-pub`: 0 errores |
+| Backend (`pytest -q`) | 57 pasando, 2 fallos, 2 errores | Los 2 fallos son `/docs` y `/redoc` deshabilitados sin `DEBUG=true`; los 2 errores son colisión de cédula semilla en `smartattendance.db` local |
 
 ---
 
@@ -139,6 +137,8 @@ Guía detallada en [`docs/QUICK_START.md`](docs/QUICK_START.md).
 
 ## Documentación
 
+- [`smartattendance_app/INTEGRACION_BACKEND.md`](smartattendance_app/INTEGRACION_BACKEND.md) — Guía para conectar backend REST o Firebase (`CloudSyncGateway`)
+- [`.github/workflows/build_ios.yml`](.github/workflows/build_ios.yml) — Compilación automática iOS (`.ipa`) en macOS
 - [`docs/QUICK_START.md`](docs/QUICK_START.md) — Guía de instalación y primer uso
 - [`docs/ENTREGABLES.md`](docs/ENTREGABLES.md) — Entregables del proyecto
 - [`docs/AUDITORIA_PROFESIONAL.md`](docs/AUDITORIA_PROFESIONAL.md) — Auditoría de código
